@@ -1079,7 +1079,7 @@ public class CustomOptionHolder
         vampireCanKillNearGarlics = Create(101504, Types.Impostor, "vampireCanKillNearGarlics", true, vampireGarlicButton);
         vampireCanRecruit = Create(101505, Types.Impostor, "vampireCanRecruit", true, vampireSpawnRate);
         vampireRecruitCooldown = Create(101506, Types.Impostor, "vampireRecruitCooldown", 15f, 5f, 30f, 5f, vampireCanRecruit);
-        vampireRecruitRange = Create(101507, Types.Impostor, "vampireRecruitRange", 2.5f, 1.5f, 4f, 0.5f, vampireCanRecruit, format: "unitTimes");
+        vampireRecruitRange = Create(101507, Types.Impostor, "vampireRecruitRange", 2.5f, 0.75f, 4f, 0.5f, vampireCanRecruit, format: "unitTimes");
 
         eraserSpawnRate = CreateRoleOption(101600, Types.Impostor, Cs(Eraser.color, "Eraser"), rates, RoleId.Eraser, null, true);
         eraserCooldown = Create(101601, Types.Impostor, "eraserCooldown", 25f, 10f, 120f, 2.5f, eraserSpawnRate);
@@ -1132,7 +1132,7 @@ public class CustomOptionHolder
         witchSpellCastingDuration = Create(102404, Types.Impostor, "witchSpellCastingDuration", 0.5f, 0f, 10f, 0.25f, witchSpawnRate);
         witchTriggerBothCooldowns = Create(102405, Types.Impostor, "witchTriggerBothCooldowns", false, witchSpawnRate);
         witchVoteSavesTargets = Create(102406, Types.Impostor, "witchVoteSavesTargets", true, witchSpawnRate);
-        witchSpellRange = Create(102407, Types.Impostor, "witchSpellRangeExtension", 1f, 1f, 3.5f, 0.125f, witchSpawnRate, format: "unitTimes");
+        witchSpellRange = Create(102407, Types.Impostor, "witchSpellRangeExtension", 1f, 0.75f, 3.5f, 0.125f, witchSpawnRate, format: "unitTimes");
 
         ninjaSpawnRate = CreateRoleOption(102500, Types.Impostor, Cs(Ninja.color, "Ninja"), rates, RoleId.Ninja, null, true);
         ninjaCooldown = Create(102501, Types.Impostor, "ninjaCooldown", 20f, 10f, 60f, 2.5f, ninjaSpawnRate);
@@ -1172,8 +1172,8 @@ public class CustomOptionHolder
         evilTrapperNumTrap = Create(103001, Types.Impostor, "evilTrapperNumTrap", 2, 1, 10, 1, evilTrapperSpawnRate);
         evilTrapperExtensionTime = Create(103002, Types.Impostor, "evilTrapperExtensionTime", 5f, 2f, 10f, 0.5f, evilTrapperSpawnRate);
         evilTrapperCooldown = Create(103003, Types.Impostor, "evilTrapperCooldown", 15f, 10f, 60f, 2.5f, evilTrapperSpawnRate);
-        evilTrapperKillTimer = Create(103004, Types.Impostor, "evilTrapperKillTimer", 5f, 1f, 30f, 1f, evilTrapperSpawnRate);
-        evilTrapperTrapRange = Create(103005, Types.Impostor, "evilTrapperTrapRange", 0.5f, 0.2f, 1.5f, 0.1f, evilTrapperSpawnRate, format: "unitMeters");
+        evilTrapperKillTimer = Create(103004, Types.Impostor, "evilTrapperKillTimer", 5f, 1f, 20f, 1f, evilTrapperSpawnRate);
+        evilTrapperTrapRange = Create(103005, Types.Impostor, "evilTrapperTrapRange", 0.5f, 0.2f, 1.2f, 0.1f, evilTrapperSpawnRate, format: "unitMeters");
         evilTrapperFriendlyFire = Create(103006, Types.Impostor, "evilTrapperFriendlyFire", true, evilTrapperSpawnRate);
         evilTrapperKillSoundRange = Create(103007, Types.Impostor, "evilTrapperKillSoundRange", 5f, 0.5f, 12f, 0.5f, evilTrapperSpawnRate, format: "unitMeters");
         evilTrapperPlaceSoundRange = Create(103008, Types.Impostor, "evilTrapperPlaceSoundRange", 2.5f, 0.5f, 12f, 0.5f, evilTrapperSpawnRate, format: "unitMeters");
@@ -1413,7 +1413,7 @@ public class CustomOptionHolder
         deputyNumberOfHandcuffs = Create(301701, Types.Crewmate, "deputyNumberOfHandcuffs", 5f, 1f, 15f, 1f, deputySpawnRate);
         deputyHandcuffCooldown = Create(301702, Types.Crewmate, "deputyHandcuffCooldown", 20f, 10f, 60f, 2.5f, deputySpawnRate);
         deputyHandcuffDuration = Create(301703, Types.Crewmate, "deputyHandcuffDuration", 10f, 5f, 60f, 2.5f, deputySpawnRate);
-        deputyHandcuffsRange = Create(301707, Types.Crewmate, "deputyHandcuffsRangeExtension", 1f, 1f, 3.5f, 0.125f, deputySpawnRate, format: "unitTimes");
+        deputyHandcuffsRange = Create(301707, Types.Crewmate, "deputyHandcuffsRangeExtension", 1f, 0.75f, 3.5f, 0.125f, deputySpawnRate, format: "unitTimes");
         deputyGetsPromoted = Create(301704, Types.Crewmate, "deputyGetsPromoted",
             ["optionOff", "deputyGetsPromoted2", "deputyGetsPromoted3"], 1, deputySpawnRate);
         deputyKnowsSheriff = Create(301705, Types.Crewmate, "deputyKnowsSheriff", true, deputySpawnRate);
@@ -1536,7 +1536,7 @@ public class CustomOptionHolder
 
         trackerSpawnRate = CreateRoleOption(302600, Types.Crewmate, Cs(Tracker.color, "Tracker"), rates, RoleId.Tracker, null, true);
         trackerUpdateIntervall = Create(302601, Types.Crewmate, "trackerUpdateIntervall", 0.5f, 0f, 30f, 0.5f, trackerSpawnRate);
-        trackerResetTargetAfterMeeting = Create(302602, Types.Crewmate, "trackerResetTargetAfterMeeting ", false, trackerSpawnRate);
+        trackerResetTargetAfterMeeting = Create(302602, Types.Crewmate, "trackerResetTargetAfterMeeting", false, trackerSpawnRate);
         trackerCanTrackCorpses = Create(302603, Types.Crewmate, "trackerCanTrackCorpses", true, trackerSpawnRate);
         trackerCorpsesTrackingCooldown = Create(302604, Types.Crewmate, "trackerCorpsesTrackingCooldown", 17.5f, 5f, 60f, 2.5f, trackerCanTrackCorpses);
         trackerCorpsesTrackingDuration = Create(302605, Types.Crewmate, "trackerCorpsesTrackingDuration", 7.5f, 2.5f, 30f, 2.5f, trackerCanTrackCorpses);
