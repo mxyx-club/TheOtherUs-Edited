@@ -5,6 +5,13 @@ namespace TheOtherRoles;
 public static class SoundEffectsManager
 {
     private static Dictionary<string, AudioClip> soundEffects = new();
+    private static readonly List<PositionalSound> positionalSounds = new();
+
+    private sealed class PositionalSound
+    {
+        public AudioSource Source;
+        public AudioClip Clip;
+    }
 
     public static void Load()
     {
@@ -34,68 +41,97 @@ public static class SoundEffectsManager
             soundEffects.Add(f, assetBundle.LoadAsset<AudioClip>(f).DontUnload());
         }
         assetBundle.Unload(false);
-
     }
 
-    public static AudioClip get(string path)
+    public static AudioClip Get(string path)
     {
         // Convenience: As as SoundEffects are stored in the same folder, allow using just the name as well
-        //if (!path.Contains(".")) path = "TheOtherRoles.Resources.SoundEffects." + path + ".raw";
         path = "assets/audio/" + path.ToLower() + ".ogg";
         return soundEffects.TryGetValue(path, out var returnValue) ? returnValue : null;
     }
 
-
-    public static void play(string path, float volume = 0.7f, bool loop = false)
+    public static void Play(string path, float volume = 0.7f, bool loop = false)
     {
+        if (!Constants.ShouldPlaySfx()) return;
+        AudioClip clipToPlay = Get(path);
+        if (clipToPlay == null) return;
+        Stop(path);
         if (!ModOption.enableSoundEffects) return;
-        AudioClip clipToPlay = get(path);
-        stop(path);
-        if (Constants.ShouldPlaySfx() && clipToPlay != null)
-        {
-            AudioSource source = SoundManager.Instance.PlaySound(clipToPlay, false, volume);
-            source.loop = loop;
-        }
+        AudioSource source = SoundManager.Instance.PlaySound(clipToPlay, loop, volume, SoundManager.Instance.SfxChannel);
+        if (source != null) source.loop = loop;
     }
-    public static void playAtPosition(string path, Vector2 position, float maxDuration = 15f, float range = 5f, bool loop = false)
-    {
-        if (!ModOption.enableSoundEffects || !Constants.ShouldPlaySfx()) return;
-        AudioClip clipToPlay = get(path);
 
-        AudioSource source = SoundManager.Instance.PlaySound(clipToPlay, false, 1f);
+    public static AudioSource PlayAtPosition(string path, Vector2 position, float maxDuration = -1f, float range = 5f, bool loop = false, float volume = 1f)
+    {
+        if (!ModOption.enableSoundEffects || !Constants.ShouldPlaySfx()) return null;
+        AudioClip clipToPlay = Get(path);
+        if (clipToPlay == null || HudManager.Instance == null) return null;
+        if (maxDuration <= 0f) maxDuration = clipToPlay.length + 0.1f;
+
+        var go = new GameObject("TorSfx_" + path);
+        go.transform.position = position;
+        var source = go.AddComponent<AudioSource>();
+        source.outputAudioMixerGroup = SoundManager.Instance.SfxChannel;
+        source.spatialBlend = 0f;
+        source.playOnAwake = false;
         source.loop = loop;
+        source.volume = volume;
+        source.clip = clipToPlay;
+        source.Play();
+        positionalSounds.Add(new PositionalSound { Source = source, Clip = clipToPlay });
+
         HudManager.Instance.StartCoroutine(Effects.Lerp(maxDuration, new Action<float>((p) =>
         {
-            if (source != null)
+            if (source == null) return;
+            if (p >= 1f)
             {
-                if (p == 1)
-                {
-                    source.Stop();
-                }
-                float distance, volume;
-                distance = Vector2.Distance(position, PlayerControl.LocalPlayer.GetTruePosition());
-                volume = distance < range ? 1f - (distance / range) : 0f;
-                source.volume = volume;
+                Destroy(source);
+                return;
             }
+            var local = PlayerControl.LocalPlayer;
+            if (local == null) return;
+            float distance = Vector2.Distance(position, local.GetTruePosition());
+            source.volume = range > 0f && distance < range ? volume * (1f - distance / range) : 0f;
         })));
-        Message("end play at position");
+        return source;
     }
 
-    public static void stop(string path)
+    public static void Stop(AudioSource source)
     {
-        var soundToStop = get(path);
-        if (soundToStop != null)
-            if (Constants.ShouldPlaySfx()) SoundManager.Instance.StopSound(soundToStop);
+        if (source == null) return;
+        Destroy(source);
     }
 
-    public static void stopAll()
+    private static void Destroy(AudioSource source)
     {
-        if (soundEffects == null) return;
+        positionalSounds.RemoveAll(s => s.Source == null || ReferenceEquals(s.Source, source));
+        if (source != null) UObject.Destroy(source.gameObject);
+    }
+
+    public static void Stop(string path)
+    {
+        var clip = Get(path);
+        if (clip == null) return;
+        foreach (var sound in positionalSounds.ToArray())
+        {
+            if (sound.Clip == clip) Destroy(sound.Source);
+        }
+        if (Constants.ShouldPlaySfx()) SoundManager.Instance.StopSound(clip);
+    }
+
+    public static void StopAll()
+    {
+        foreach (var sound in positionalSounds.ToArray())
+        {
+            if (sound.Source != null) UObject.Destroy(sound.Source.gameObject);
+        }
+        positionalSounds.Clear();
+        if (soundEffects == null || !Constants.ShouldPlaySfx()) return;
         try
         {
-            foreach (var path in soundEffects.Keys)
+            foreach (var clip in soundEffects.Values)
             {
-                stop(path);
+                if (clip != null) SoundManager.Instance.StopSound(clip);
             }
         }
         catch { }

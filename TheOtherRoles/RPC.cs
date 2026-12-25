@@ -37,7 +37,6 @@ public enum CustomRPC : byte
 
     // Role functionality
     SetFutureErased = 110,
-    SetFutureReveal,
     SetFutureShifted,
     FixLights,
     FixingSabotage,
@@ -55,7 +54,6 @@ public enum CustomRPC : byte
     AkujoSuicide,
     AkujoSetUnifiedVote,
     Mine,
-    ShowIndomitableFlash,
     UndertakerDragAction,
     MedicSetShielded,
     ShowBodyGuardFlash,
@@ -104,7 +102,6 @@ public enum CustomRPC : byte
     UseVitalsTime,
     SetBlanked,
     SetFirstKill,
-    SetInvisibleGen,
     SetSwoop,
     SetJackalSwoop,
     JackalCanSwooper,
@@ -1113,11 +1110,6 @@ public static class RPCProcedure
         SubmergedCompatibility.RepairOxygen();
     }
 
-    public static void showIndomitableFlash()
-    {
-        if (Indomitable.indomitable == PlayerControl.LocalPlayer) showFlash(Indomitable.color);
-    }
-
     public static void cleanBody(byte playerId, byte cleaningPlayerId)
     {
         if (Alchemyst.futureDeadBodies != null)
@@ -1421,7 +1413,7 @@ public static class RPCProcedure
         erasePlayerRoles(target.PlayerId);
         setRole(targetId, (byte)RoleId.Sidekick);
 
-        if (target == PlayerControl.LocalPlayer) SoundEffectsManager.play("jackalSidekick");
+        if (target == PlayerControl.LocalPlayer) SoundEffectsManager.Play("jackalSidekick");
         if (HandleGuesser.isGuesserGm && GuesserGM.guesserGamemodeSidekickIsAlwaysGuesser.GetBool() && !HandleGuesser.isGuesser(targetId))
             setGuesserGm(targetId);
         if (target.AmOwner)
@@ -1494,7 +1486,7 @@ public static class RPCProcedure
         if (targetId == PlayerControl.LocalPlayer.PlayerId)
             PlayerControl.LocalPlayer.moveable = true;
         if (target == PlayerControl.LocalPlayer)
-            SoundEffectsManager.play("jackalSidekick");
+            SoundEffectsManager.Play("jackalSidekick");
         if (HandleGuesser.isGuesserGm && GuesserGM.guesserGamemodePavlovsdogIsAlwaysGuesser.GetBool() && !HandleGuesser.isGuesser(targetId))
             setGuesserGm(targetId);
         if (target.AmOwner)
@@ -1504,13 +1496,15 @@ public static class RPCProcedure
 
     public static void PavlovsRing(float duration)
     {
-        if (!Pavlovsdogs.pavlovsdogs.Any(x => x.AmOwner)) return;
-        SoundEffectsManager.play("ring");
-        pavlovsdogsKillButton.Multiplier = Pavlovsdogs.ringMultiplier;
-        _ = new LateTask(() =>
+        if (Pavlovsdogs.pavlovsdogs.Any(x => x.AmOwner))
         {
-            pavlovsdogsKillButton.Multiplier = 1f;
-        }, duration, "PavlovsRing");
+            SoundEffectsManager.Play("ring");
+            pavlovsdogsKillButton.Multiplier = Pavlovsdogs.ringMultiplier;
+            _ = new LateTask(() =>
+            {
+                pavlovsdogsKillButton.Multiplier = 1f;
+            }, duration, "PavlovsRing");
+        }
     }
 
     /// <summary>
@@ -2046,28 +2040,6 @@ public static class RPCProcedure
         NetworkCustomObject.NetworkSpawn(killTrap, [playerId]);
     }
 
-    public static void setInvisibleGen(byte playerId, byte flag)
-    {
-        var target = PlayerById(playerId);
-        if (target == null) return;
-        if (flag == byte.MaxValue)
-        {
-            target.cosmetics.currentBodySprite.BodySprite.color = Color.white;
-            target.cosmetics.colorBlindText.gameObject.SetActive(DataManager.Settings.Accessibility.ColorBlindMode);
-            target.cosmetics.colorBlindText.color = target.cosmetics.colorBlindText.color.SetAlpha(1f);
-            if (Camouflager.camouflageTimer <= 0 && !MushroomSabotageActive)
-                target.setDefaultLook(); // testing
-            return;
-        }
-
-        target.setLook("", 6, "", "", "", "");
-        var color = Color.clear;
-        if (PlayerControl.LocalPlayer.Data.IsDead) color.a = 0.1f;
-        target.cosmetics.currentBodySprite.BodySprite.color = color;
-        target.cosmetics.colorBlindText.gameObject.SetActive(false);
-        //target.cosmetics.colorBlindText.color = target.cosmetics.colorBlindText.color.SetAlpha(canSee ? 0.1f : 0f);
-    }
-
     public static void placePortal(Vector3 pos)
     {
         _ = new Portal(pos);
@@ -2301,7 +2273,7 @@ public static class RPCProcedure
         if (bomb?.GameObject == null) return;
         try
         {
-            SoundEffectsManager.playAtPosition("bombDefused", bomb.GameObject.transform.position, range: Terrorist.soundRange);
+            SoundEffectsManager.PlayAtPosition("bombDefused", bomb.GameObject.transform.position, range: Terrorist.soundRange);
         }
         catch
         {
@@ -2494,10 +2466,6 @@ internal class RPCHandlerPatch
                 Mimic.MimicRole(reader.ReadByte());
                 break;
 
-            case CustomRPC.ShowIndomitableFlash:
-                RPCProcedure.showIndomitableFlash();
-                break;
-
             case CustomRPC.VeteranAlert:
                 RPCProcedure.veteranAlert();
                 break;
@@ -2674,10 +2642,6 @@ internal class RPCHandlerPatch
                 RPCProcedure.setJackalSwoop(reader.ReadByte(), reader.ReadBoolean());
                 break;
 
-            case CustomRPC.SetInvisibleGen:
-                RPCProcedure.setInvisibleGen(reader.ReadByte(), reader.ReadByte());
-                break;
-
             case CustomRPC.Mine:
                 RPCProcedure.Mine(reader.ReadInt32(), reader.ReadBytesAndSize(), (float)reader.ReadSingle());
                 break;
@@ -2768,8 +2732,6 @@ internal class RPCHandlerPatch
                 break;
             case CustomRPC.YoyoBlink:
                 RPCProcedure.yoyoBlink(reader.ReadBoolean(), reader.ReadVector3());
-                break;
-            case CustomRPC.SetFutureReveal:
                 break;
             case CustomRPC.TrapperKill:
                 KillTrap.trapKill(reader.ReadPlayer(), reader.ReadPlayer(), reader.ReadUInt16());

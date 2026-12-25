@@ -59,7 +59,7 @@ public class Bomb : NetworkCustomObject
         Background?.SetActive(!Terrorist.selfExplosion);
         IsActive = true;
 
-        SoundEffectsManager.playAtPosition("bombFuseBurning", pos, Terrorist.destructionTime, Terrorist.soundRange, true);
+        SoundEffectsManager.PlayAtPosition("bombFuseBurning", pos, Terrorist.destructionTime, Terrorist.soundRange, true);
         Behaviour.StartCoroutine(ExplosionCountdown().WrapToIl2Cpp());
     }
 
@@ -94,7 +94,7 @@ public class Bomb : NetworkCustomObject
         {
             var position = GameObject.transform.position;
 
-            SoundEffectsManager.playAtPosition("bombExplosion", position, maxDuration: 1.6f, range: Terrorist.soundRange);
+            SoundEffectsManager.PlayAtPosition("bombExplosion", position, maxDuration: 1.6f, range: Terrorist.soundRange);
 
             if (IsDecider)
             {
@@ -127,7 +127,7 @@ public class Bomb : NetworkCustomObject
     {
         if (TargetBomb == this) TargetBomb = null;
 
-        SoundEffectsManager.stop("bombFuseBurning");
+        SoundEffectsManager.Stop("bombFuseBurning");
         BackgroundRenderer = null;
         if (Background != null) { Background.Destroy(); Background = null; }
         base.OnDestroy();

@@ -37,6 +37,7 @@ public class Trap : NetworkCustomObject
 
         _ = new LateTask(() =>
         {
+            if (Renderer == null) return;
             triggerable = true;
             Renderer.color = Color.white;
         }, 5f);
@@ -77,7 +78,7 @@ public class Trap : NetworkCustomObject
         t.usedCount++;
         if (targetId == PlayerControl.LocalPlayer.PlayerId || targetId == Trapper.trapper?.PlayerId)
         {
-            SoundEffectsManager.play("trapperTrap");
+            SoundEffectsManager.Play("trapperTrap");
         }
 
         target.moveable = false;
