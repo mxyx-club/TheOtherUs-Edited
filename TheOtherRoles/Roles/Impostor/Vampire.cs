@@ -21,6 +21,7 @@ public static class Vampire
     public static bool canRecruit = true;
 
     public static PlayerControl currentTarget;
+    public static PlayerControl currentThrallTarget;
     public static PlayerControl bitten;
     public static bool targetNearGarlic;
 
@@ -35,6 +36,7 @@ public static class Vampire
         targetNearGarlic = false;
         localPlacedGarlic = false;
         currentTarget = null;
+        currentThrallTarget = null;
         garlicsActive = CustomOptionHolder.vampireSpawnRate.GetSelection() > 0;
         delay = CustomOptionHolder.vampireKillDelay.GetFloat();
         cooldown = CustomOptionHolder.vampireCooldown.GetFloat();

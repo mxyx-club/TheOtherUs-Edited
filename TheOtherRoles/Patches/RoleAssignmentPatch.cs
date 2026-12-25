@@ -1097,6 +1097,7 @@ internal class RoleManagerSelectRolesPatch
                 selection = CustomOptionHolder.modifierIndomitable.GetSelection();
                 break;
             case RoleId.Cursed:
+                if (Vampire.canRecruit) break;
                 selection = CustomOptionHolder.modifierCursed.GetSelection();
                 break;
             case RoleId.Slueth:
