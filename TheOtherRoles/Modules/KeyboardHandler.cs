@@ -101,7 +101,7 @@ public class ControllerManagerUpdate
     {
         UI.Help.HelpScreen.Update();
 
-        if (ShowButtons && PlayerControl.LocalPlayer != null && Input.GetKeyDown(ModInputManager.helpInput.keyCode))
+        if (PlayerControl.LocalPlayer != null && !(MapBehaviour.Instance && MapBehaviour.Instance.IsOpen) && !ExileController.Instance && Input.GetKeyDown(ModInputManager.helpInput.keyCode))
             UI.Help.HelpScreen.Toggle();
 
         if (Input.GetKeyDown(ModInputManager.screenResolution.keyCode))

@@ -199,7 +199,7 @@ public static class HelpScreen
 
         var options = CustomOption.Options
             .Where(o => o.Parent == parent && o != parent)
-            .Where(o => !o.IsHeader && o.IsHiddenFunc?.Invoke() != true)
+            .Where(o => !o.IsHeader && o.IsEnbaled())
             .ToArray();
 
         if (options.Length == 0) return;

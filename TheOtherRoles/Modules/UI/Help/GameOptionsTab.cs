@@ -93,7 +93,7 @@ public class GameOptionsTab : HelpTab
 
         var options = CustomOption.Options
             .Where(o => filterType == null || o.Type == filterType)
-            .Where(o => o.IsHiddenFunc?.Invoke() != true)
+            .Where(o => o.IsEnbaled())
             .ToArray();
 
         foreach (var typeGroup in options.GroupBy(o => o.Type))
