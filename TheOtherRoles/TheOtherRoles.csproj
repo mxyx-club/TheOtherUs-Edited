@@ -24,7 +24,7 @@
         <PackageReference Include="BepInEx.IL2CPP.MSBuild" Version="2.1.0-rc.1" />
         <PackageReference Include="morelinq" Version="4.4.0" />
         <PackageReference Include="ZString" Version="2.6.0" />
-        <PackageReference Include="YamlDotNet" Version="13.7.1" />
+        <PackageReference Include="YamlDotNet" Version="18.1.2" />
         <PackageReference Include="Costura.Fody" Version="5.7.0" PrivateAssets="all" />
         <PackageReference Include="Microsoft.VisualStudio.VsixColorCompiler" Version="17.5.33428.366" />
     </ItemGroup>
