@@ -497,6 +497,12 @@ public static class RoleHelpers
         set => field = !PlayerControl.LocalPlayer.IsAlive() && PlayerControl.LocalPlayer != Specter.Player && Specter.Player.GetPartner() != PlayerControl.LocalPlayer && value;
     }
 
+    public static PlayerControl SetTarget(IEnumerable<PlayerControl> ignoreList = null, bool onlyCrewmates = false,
+        bool inVented = false, float distances = 0f, IEnumerable<PlayerControl> targetPlayers = null, PlayerControl sourcePlayer = null)
+    {
+        return PlayerControlFixedUpdatePatch.SetTarget(onlyCrewmates, inVented, ignoreList, sourcePlayer, targetPlayers, distances);
+    }
+
     public static PlayerControl ImpostorSetTarget()
     {
         List<PlayerControl> untargetablePlayers = [];

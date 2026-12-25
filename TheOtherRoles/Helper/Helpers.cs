@@ -96,12 +96,6 @@ public static class Helpers
         return killerTeam;
     }
 
-    public static PlayerControl SetTarget(IEnumerable<PlayerControl> ignoreList = null, bool onlyCrewmates = false,
-        bool inVented = false, float distances = 0f, IEnumerable<PlayerControl> targetPlayers = null, PlayerControl sourcePlayer = null)
-    {
-        return PlayerControlFixedUpdatePatch.SetTarget(onlyCrewmates, inVented, ignoreList, sourcePlayer, targetPlayers, distances);
-    }
-
     public static void SetPlayerOutline(PlayerControl target, Color color)
     {
         if (target == null || target.cosmetics?.currentBodySprite?.BodySprite == null) return;
