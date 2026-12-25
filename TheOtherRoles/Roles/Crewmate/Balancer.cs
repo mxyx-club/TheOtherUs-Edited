@@ -123,7 +123,7 @@ public class Balancer
                             textpleasetimer = 0.8f;
                             pleasevoteanimIndex = 0;
                             //なんか分からんけどピッチが変だから0.9倍にして解決！(無理やり)
-                            SoundEffectsManager.play("backsound");
+                            SoundEffectsManager.Play("backsound");
                         }
                     }
                     break;
@@ -328,7 +328,7 @@ public class Balancer
         textpleasevote = createtext(new(0, -1f, -30f), GetString("BalancerVoteText"), 8);
         textpleasevote.enabled = false;
         textpleasetimer = 0.35f;
-        SoundEffectsManager.play("chain");
+        SoundEffectsManager.Play("chain");
     }
 
     private static TextMeshPro createtext(Vector3 pos, string text, float fontsize)

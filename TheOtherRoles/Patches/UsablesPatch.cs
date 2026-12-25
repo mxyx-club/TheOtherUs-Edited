@@ -146,7 +146,7 @@ public static class VentUsePatch
             writer.Write(isEnter ? byte.MaxValue : (byte)0);
             writer.EndRPC();
             RPCProcedure.useUncheckedVent(__instance.Id, PlayerControl.LocalPlayer.PlayerId, isEnter);
-            SoundEffectsManager.play("tricksterUseBoxVent");
+            SoundEffectsManager.Play("tricksterUseBoxVent");
             return false;
         }
 

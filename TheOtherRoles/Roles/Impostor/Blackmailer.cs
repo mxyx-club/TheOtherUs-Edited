@@ -61,7 +61,7 @@ public static class Blackmailer
             if (Player.IsAlive() && blackmailed.IsAlive() && blackmailed == PlayerControl.LocalPlayer)
             {
                 HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, GetString("Blackmailer.BlackmailChat"));
-                SoundEffectsManager.play("witchSpell");
+                SoundEffectsManager.Play("witchSpell");
                 Coroutines.Start(BlackmailShhh());
             }
             else if (Player.IsDead())

@@ -319,7 +319,7 @@ internal class RoleDraft
 
                     if (GameObject.Find("RoleButton") == null)
                     {
-                        SoundEffectsManager.play("timemasterShield");
+                        SoundEffectsManager.Play("timemasterShield");
 
                         int totalButtons = availableRoles.Count + 1;
                         int buttonsPerRow = 4;
@@ -479,7 +479,7 @@ internal class RoleDraft
 
             feedText?.text = GetString("RoleDraft.FeedText") + _pickTable.ToString();
 
-            SoundEffectsManager.play("select");
+            SoundEffectsManager.Play("select");
         }
         catch (Exception e) { Error(e); }
 
@@ -506,7 +506,7 @@ internal class RoleDraft
     public static void sendPick(byte RoleId, SelectFlags flag = SelectFlags.Normal)
     {
         if (playerRoles.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out _)) return;
-        SoundEffectsManager.stop("timeMasterShield");
+        SoundEffectsManager.Stop("timeMasterShield");
         var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.DraftModePick);
         writer.Write(PlayerControl.LocalPlayer.PlayerId);
         writer.Write(RoleId);

@@ -116,11 +116,11 @@ public static class Bomber
         {
             if (oldPlayer == PlayerControl.LocalPlayer)
             {
-                SoundEffectsManager.stop("timemasterShield");
+                SoundEffectsManager.Stop("timemasterShield");
             }
             if (newPlayer == PlayerControl.LocalPlayer && IsActive)
             {
-                SoundEffectsManager.play("timemasterShield");
+                SoundEffectsManager.Play("timemasterShield");
             }
         }
 
@@ -134,7 +134,7 @@ public static class Bomber
             {
                 IsActive = true;
                 if (HasBombPlayer == PlayerControl.LocalPlayer)
-                    SoundEffectsManager.play("timemasterShield");
+                    SoundEffectsManager.Play("timemasterShield");
             }
 
             if (Player.IsDead() || HasBombPlayer.IsDead())
@@ -184,7 +184,7 @@ public static class Bomber
             if (_destroyed) return;
             _destroyed = true;
             IsActive = false;
-            SoundEffectsManager.stop("timemasterShield");
+            SoundEffectsManager.Stop("timemasterShield");
             HasBombPlayer = null;
         }
     }

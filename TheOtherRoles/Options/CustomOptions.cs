@@ -459,7 +459,7 @@ public class CustomOption
         {
             Warn($"试图粘贴无效的设置 : {e}");
             FastDestroyableSingleton<HudManager>.Instance?.Chat?.AddChat(PlayerControl.LocalPlayer, "试图粘贴无效的设置");
-            SoundEffectsManager.play("fail");
+            SoundEffectsManager.Play("fail");
             return false;
         }
     }

@@ -958,7 +958,7 @@ internal class MeetingHudPatch
             toggleZoom(true);
 
             // Stop all playing sounds
-            SoundEffectsManager.stopAll();
+            SoundEffectsManager.StopAll();
 
             // Close In-Game Settings Display if open
             HudManagerUpdate.CloseSettings();

@@ -502,7 +502,7 @@ public static class Guesser
             var murderAttemptWriter = StartRPC(CustomRPC.ShieldedMurderAttempt);
             murderAttemptWriter.EndRPC();
             RPCProcedure.shieldedMurderAttempt(0);
-            SoundEffectsManager.play("fail");
+            SoundEffectsManager.Play("fail");
             seedGuessChat(PlayerControl.LocalPlayer, target, roleId, true, "GuessChat.Shielded");
             return;
         }
@@ -541,7 +541,7 @@ public static class Guesser
                 if (PlayerControl.LocalPlayer == WolfLord.Player && !WolfLord.Revealed) WolfLord.WolfLord_Patch.ClearButton();
                 Coroutines.Start(showFlashCoroutine(Color.red, 1.25f, 0.33f));
                 Specoality.linearfunction--;
-                SoundEffectsManager.play("fail");
+                SoundEffectsManager.Play("fail");
 
                 __instance.playerStates.ForEach(x =>
                 {

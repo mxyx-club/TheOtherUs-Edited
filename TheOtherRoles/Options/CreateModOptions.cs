@@ -185,7 +185,7 @@ public static class StartOptionMenuPatch
         {
             enableSoundEffects.UpdateToggleText(!enableSoundEffects.onState, GetString("EnableSoundEffectsText"));
             ModConfig.EnableSoundEffects.Update(enableSoundEffects.onState);
-            if (!ModOption.enableSoundEffects) SoundEffectsManager.stopAll();
+            if (!ModOption.enableSoundEffects) SoundEffectsManager.StopAll();
         }, nebulaTab, toggleButtonTemplate);
 
         //ToggleCursor
