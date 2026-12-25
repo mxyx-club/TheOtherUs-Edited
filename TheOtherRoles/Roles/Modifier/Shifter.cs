@@ -58,14 +58,26 @@ public static class Shifter
         var role2 = RoleInfo.getRoleInfoForPlayer(player2, false, false).FirstOrDefault();
         if (role2 == null) return;
 
-        //RPCProcedure.ResetRole(role2.roleId, player2, resetRole);
+        RemoveFromRoleLists(player1);
+        RemoveFromRoleLists(player2);
+
         if (role2.roleId == RoleId.Avenger) role2 = RoleInfo.jester;
         RPCProcedure.setRole(player1.PlayerId, (byte)role2.roleId);
 
-        //RPCProcedure.ResetRole(role1.roleId, player1, resetRole);
         if (role1.roleId == RoleId.Avenger) role1 = RoleInfo.jester;
         RPCProcedure.setRole(player2.PlayerId, (byte)role1.roleId);
-        //if (repeat) shiftRole(player2, player1);
+    }
+
+    private static void RemoveFromRoleLists(PlayerControl p)
+    {
+        Sheriff.Player.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Jester.Player.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Pursuer.Player.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Survivor.Player.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Infected.Player.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Jackal.jackal.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Amnisiac.Player.RemoveAll(x => x.PlayerId == p.PlayerId);
+        Pavlovsdogs.pavlovsdogs.RemoveAll(x => x.PlayerId == p.PlayerId);
     }
 
     public static void clearAndReload()
