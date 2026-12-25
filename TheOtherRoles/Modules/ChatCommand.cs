@@ -237,7 +237,7 @@ public static class ChatCommandRegistry
             }
             if (!InGame)
             {
-                chat.AddChat(PlayerControl.LocalPlayer, "NotInGame".Translate());
+                chat.AddChat(PlayerControl.LocalPlayer, "Command.NotInGame".Translate());
                 return;
             }
 
@@ -338,7 +338,7 @@ public static class ChatCommandRegistry
             }
             else if (!InGame)
             {
-                chat.AddChat(PlayerControl.LocalPlayer, "NotInGame".Translate());
+                chat.AddChat(PlayerControl.LocalPlayer, "Command.NotInGame".Translate());
                 return;
             }
             else if (args == null || args.Length == 0)
@@ -367,7 +367,7 @@ public static class ChatCommandRegistry
         {
             if (!InGame || PlayerControl.LocalPlayer == null)
             {
-                chat.AddChat(PlayerControl.LocalPlayer, "NotInGame".Translate());
+                chat.AddChat(PlayerControl.LocalPlayer, "Command.NotInGame".Translate());
                 return;
             }
 

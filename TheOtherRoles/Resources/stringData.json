@@ -398,7 +398,7 @@
         "0": "Disable Skipping in General Meetings",
         "13": "在普通会议时不允许跳过"
     },
-    "SkipAsSelfVote": {
+    "skipAsSelfVote": {
         "0": "No Vote Defaults to Self-Vote",
         "13": "跳过视为投自己"
     },
@@ -3109,6 +3109,10 @@
         "0": "(Press {0} to switch channels)",
         "13": " ( 按下 {0} 键更换聊天频道 )"
     },
+    "stopGameStartText": {
+        "0": "STOP",
+        "13": "STOP"
+    },
     "Host": {
         "0": "Host",
         "13": "房主"
@@ -3660,6 +3664,9 @@
     },
     "GuessChat.Specoality": {
         "13": "猜测错误"
+    },
+    "Blackmailer.BlackmailChat": {
+        "13": "你已被勒索，本轮会议无法投票、发送消息、使用会议能力。"
     },
     "trapperGotTrapText": {
         "0": "{0} has been trapped!",
