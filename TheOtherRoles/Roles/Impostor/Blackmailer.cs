@@ -46,91 +46,84 @@ public static class Blackmailer
     [HarmonyPatch]
     public static class Blackmailer_Patch
     {
-        public static Sprite PrevXMark;
-        public static Sprite PrevOverlay;
-
-        public const float LetterXOffset = 0.22f;
-        public const float LetterYOffset = -0.18f;
-
+        private const float LetterScale = 0.75f;
+        private static bool alreadyShookThisMeeting;
+        private static SpriteRenderer letterIcon;
+        private static SpriteRenderer overlayIcon;
 
         [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start)), HarmonyPostfix]
         private static void MeetingStartPostfix(MeetingHud __instance)
         {
-            //Nothing here for now. What to do when local player who is blackmailed starts meeting
-            // Blackmail target
-            if (Player.IsAlive() && blackmailed.IsAlive() && blackmailed == PlayerControl.LocalPlayer)
+            letterIcon = null;
+            overlayIcon = null;
+            alreadyShookThisMeeting = false;
+
+            if (Player.IsAlive() && blackmailed != null && blackmailed.IsAlive())
             {
-                HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, GetString("Blackmailer.BlackmailChat"));
-                SoundEffectsManager.Play("witchSpell");
-                Coroutines.Start(BlackmailShhh());
+                if (blackmailed == PlayerControl.LocalPlayer)
+                {
+                    HudManager.Instance.Chat.AddChat(PlayerControl.LocalPlayer, GetString("Blackmailer.BlackmailChat"));
+                    SoundEffectsManager.Play("witchSpell");
+                    Coroutines.Start(BlackmailShhh());
+                }
+
+                var pva = __instance.playerStates.FirstOrDefault(x => x.TargetPlayerId == blackmailed.PlayerId);
+                if (pva != null)
+                {
+                    letterIcon = CreateIcon(pva, "BlackmailerLetter", LetterSprite, pva.XMark.sprite != null ? pva.XMark.color : Color.white, new Vector3(-0.804f, -0.212f, -2f), new Vector3(LetterScale, LetterScale, LetterScale), pva.XMark.sortingOrder + 1);
+                    overlayIcon = CreateIcon(pva, "BlackmailerOverlay", overlaySprite, Color.white, new Vector3(0f, 0f, -1f), new Vector3(0.769f, 1f, 1f), pva.Overlay.sortingOrder);
+                }
             }
             else if (Player.IsDead())
             {
                 blackmailed = null;
             }
 
-            if (blackmailed != null && Player.IsAlive())
-            {
-                var pva = __instance.playerStates.FirstOrDefault(x => x.TargetPlayerId == blackmailed.PlayerId);
-                pva.XMark.gameObject.SetActive(true);
-                if (PrevXMark == null) PrevXMark = pva.XMark.sprite;
-                pva.XMark.sprite = LetterSprite;
-                pva.XMark.transform.localScale = pva.XMark.transform.localScale * 0.75f;
-                pva.XMark.transform.localPosition = new Vector3(
-                    pva.XMark.transform.localPosition.x + LetterXOffset,
-                    pva.XMark.transform.localPosition.y + LetterYOffset,
-                    pva.XMark.transform.localPosition.z);
-            }
+            RefreshIcons();
         }
 
+        private static SpriteRenderer CreateIcon(PlayerVoteArea pva, string name, Sprite sprite, Color color, Vector3 localPos, Vector3 localScale, int sortingOrder)
+        {
+            var obj = UObject.Instantiate(pva.XMark.gameObject, pva.transform);
+            obj.name = name;
+            var renderer = obj.GetComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = color;
+            renderer.maskInteraction = SpriteMaskInteraction.None;
+            renderer.sortingOrder = sortingOrder;
+            obj.transform.localPosition = localPos;
+            obj.transform.localScale = localScale;
+            obj.transform.localRotation = Quaternion.identity;
+            obj.SetActive(true);
+            return renderer;
+        }
+
+        private static void RefreshIcons()
+        {
+            var show = Player.IsAlive() && blackmailed != null && blackmailed.IsAlive() && MeetingHud.Instance != null;
+            if (letterIcon != null) letterIcon.gameObject.SetActive(show);
+            if (overlayIcon != null) overlayIcon.gameObject.SetActive(show);
+        }
 
         [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update)), HarmonyPostfix]
         private static void MeetingUpdatePostfix(MeetingHud __instance)
         {
-            if (Player.IsAlive() && blackmailed.IsAlive())
+            RefreshIcons();
+            if (!Player.IsAlive() || blackmailed == null || !blackmailed.IsAlive() || alreadyShookThisMeeting) return;
+            if (__instance.state != MeetingHud.VoteStates.Animating && overlayIcon != null)
             {
-                // Blackmailer show overlay
-                var playerState = __instance.playerStates.FirstOrDefault(x => x.TargetPlayerId == blackmailed.PlayerId);
-                playerState.Overlay.gameObject.SetActive(true);
-                if (PrevOverlay == null) PrevOverlay = playerState.Overlay.sprite;
-                playerState.Overlay.sprite = overlaySprite;
-                if (__instance.state != MeetingHud.VoteStates.Animating && !alreadyShook)
-                {
-                    alreadyShook = true;
-                    __instance.StartCoroutine(Effects.SwayX(playerState.transform));
-                }
+                alreadyShookThisMeeting = true;
+                __instance.StartCoroutine(Effects.SwayX(overlayIcon.transform));
             }
         }
 
         [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.Die)), HarmonyPostfix]
         private static void PlayerControlDiePostfix(PlayerControl __instance)
         {
-            if (InMeeting && (__instance == Player || __instance == blackmailed) && blackmailed != null)
+            if (!InMeeting) return;
+            if (__instance == Player || __instance == blackmailed)
             {
-                var pva = MeetingHud.Instance.playerStates.FirstOrDefault(x => x.TargetPlayerId == blackmailed.PlayerId);
-                if (pva != null)
-                {
-                    if (PrevOverlay != null)
-                    {
-                        pva.Overlay.sprite = PrevOverlay;
-                        pva.Overlay.gameObject.SetActive(blackmailed.IsDead());
-                        pva.AmDead = blackmailed.IsDead();
-                    }
-
-                    if (PrevXMark != null/* && PrevOverlay != null*/)
-                    {
-                        pva.XMark.sprite = PrevXMark;
-                        //pva.Overlay.sprite = PrevOverlay;
-                        pva.XMark.transform.localScale = pva.XMark.transform.localScale * 1.334f;
-                        pva.XMark.transform.localPosition = new Vector3(
-                            pva.XMark.transform.localPosition.x - LetterXOffset,
-                            pva.XMark.transform.localPosition.y - LetterYOffset,
-                            pva.XMark.transform.localPosition.z);
-                        pva.XMark.gameObject.SetActive(blackmailed.IsDead());
-                    }
-
-                    blackmailed = null;
-                }
+                if (Player.IsDead() || __instance == blackmailed) RefreshIcons();
             }
         }
     }

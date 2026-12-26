@@ -965,17 +965,27 @@ internal class MeetingHudPatch
         }
     }
 
+    public static bool IsLocalPlayerBlackmailed()
+        => MeetingHud.Instance != null
+            && Blackmailer.Player.IsAlive()
+            && Blackmailer.blackmailed != null
+            && Blackmailer.blackmailed.IsAlive()
+            && Blackmailer.blackmailed == PlayerControl.LocalPlayer;
+
     [HarmonyPatch(typeof(TextBoxTMP), nameof(TextBoxTMP.SetText))]
     public class BlockChatBlackmailed
     {
-        public static bool Prefix(QuickChatMenu __instance)
+        public static bool Prefix(TextBoxTMP __instance)
         {
-            if (Blackmailer.Player != null && Blackmailer.blackmailed != null && Blackmailer.blackmailed == PlayerControl.LocalPlayer)
-            {
-                return false;
-            }
-            return true;
+            if (__instance != HudManager.Instance?.Chat?.freeChatField?.textArea) return true;
+            return !IsLocalPlayerBlackmailed();
         }
+    }
+
+    [HarmonyPatch(typeof(QuickChatMenu), nameof(QuickChatMenu.Open))]
+    public class BlockQuickChatBlackmailed
+    {
+        public static bool Prefix() => !IsLocalPlayerBlackmailed();
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Update))]

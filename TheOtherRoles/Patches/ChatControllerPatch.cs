@@ -318,6 +318,7 @@ public static class ChatControllerPatch
         private static bool Prefix(ChatController __instance, [HarmonyArgument(0)] PlayerControl sourcePlayer, [HarmonyArgument(1)] string chatText, ref bool __state)
         {
             var local = PlayerControl.LocalPlayer;
+            if (MeetingHudPatch.IsLocalPlayerBlackmailed() && sourcePlayer == local) return false;
             if (sourcePlayer == local) return true;
 
             var flag = MeetingHud.Instance
