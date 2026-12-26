@@ -19,6 +19,7 @@ internal class RoleDraft
     private static TextMeshPro feedText;
     public static List<byte> alreadyPicked = new();
     private static Dictionary<byte, byte> playerRoles = new();
+    private static int initialPickCount;
 
     private static readonly SimpleTable _pickTable = new SimpleTable()
         .AddColumn(alignment: SimpleTable.Alignment.Right)
@@ -177,7 +178,7 @@ internal class RoleDraft
                         }
 
                         if (roleInfo.roleType is RoleType.Modifier or RoleType.Ghost or RoleType.Special) continue;
-                        int impostorCount = PlayerControl.AllPlayerControls.ToList().Count(x => x.Data.Role.IsImpostor);
+                        int impostorCount = PlayerControl.AllPlayerControls.ToList().Count(x => x?.Data?.Role != null && x.Data.Role.IsImpostor);
                         // Remove Impostor Roles
                         if (PlayerControl.LocalPlayer.IsImpostor() && roleInfo.roleType != RoleType.Impostor) continue;
                         if (!PlayerControl.LocalPlayer.IsImpostor() && roleInfo.roleType == RoleType.Impostor) continue;
@@ -213,7 +214,7 @@ internal class RoleDraft
                         if (PlayerControl.LocalPlayer.IsImpostor())
                         {
                             int impsMax = roleData.maxImpostorRoles;
-                            int impsLeft = pickOrder.Count(x => PlayerById(x).IsImpostor());
+                            int impsLeft = pickOrder.Count(x => PlayerById(x)?.Data?.Role?.IsImpostor == true);
                             int imps100 = roleData.impSettings.Count(x => x.Value == 10);
                             imps100 = Math.Min(imps100, impsMax);
                             int imps100Picked = alreadyPicked.Count(x => roleData.impSettings.GetValueSafe(x) == 10);
@@ -395,7 +396,7 @@ internal class RoleDraft
                 }
                 else
                 {
-                    int currentPick = PlayerControl.AllPlayerControls.Count - pickOrder.Count + 1;
+                    int currentPick = Mathf.Clamp(initialPickCount - pickOrder.Count + 1, 1, Mathf.Max(1, initialPickCount));
                     playerText = string.Format(GetString("RoleDraft.PlayerText"), currentPick);
                     HudManager.Instance.FullScreen.color = Color.black;
                 }
@@ -452,10 +453,21 @@ internal class RoleDraft
 
     public static void receivePick(byte playerId, byte roleId, byte flag = 0)
     {
-        if (!isEnabled) return;
-        RPCProcedure.setRole(playerId, roleId);
-        alreadyPicked.Add(roleId);
+        if (!isEnabled || !pickOrder.Contains(playerId)) return;
+
+        pickOrder.Remove(playerId);
+        timer = 0;
+        picked = true;
+        if (!alreadyPicked.Contains(roleId)) alreadyPicked.Add(roleId);
         playerRoles.TryAdd(playerId, roleId);
+
+        try
+        {
+            if (PlayerById(playerId) != null)
+                RPCProcedure.setRole(playerId, roleId);
+        }
+        catch (Exception e) { Error(e); }
+
         var isRandom = flag > 0;
         var reasons = ((SelectFlags)flag).ToString();
 
@@ -463,17 +475,14 @@ internal class RoleDraft
 
         try
         {
-            pickOrder.Remove(playerId);
-            timer = 0;
-            picked = true;
             var roleInfo = RoleInfo.allRoleInfos?.First(x => (byte)x.roleId == roleId) ?? RoleInfo.crewmate;
-            var isLocalPlayer = playerId == PlayerControl.LocalPlayer.PlayerId;
+            var isLocalPlayer = PlayerControl.LocalPlayer != null && playerId == PlayerControl.LocalPlayer.PlayerId;
             var reasonString = isRandom ? $" ({"RoleDraft.Random".Translate()})" : "";
             var roleString = isLocalPlayer
                 ? isRandom ? $"{Cs(roleInfo.color, roleInfo.Name + reasonString)}" : $"{Cs(roleInfo.color, roleInfo.Name)}"
                 : BuildRoleString(roleInfo, isRandom, reasons);
 
-            string prefix = playerId == PlayerControl.LocalPlayer.PlayerId ? "RoleDraft.You".Translate() : alreadyPicked.Count.ToString();
+            string prefix = isLocalPlayer ? "RoleDraft.You".Translate() : alreadyPicked.Count.ToString();
 
             _pickTable.AddRow(prefix, roleString);
 
@@ -505,30 +514,37 @@ internal class RoleDraft
 
     public static void sendPick(byte RoleId, SelectFlags flag = SelectFlags.Normal)
     {
-        if (playerRoles.TryGetValue(PlayerControl.LocalPlayer.PlayerId, out _)) return;
+        if (PlayerControl.LocalPlayer == null) return;
+        var localId = PlayerControl.LocalPlayer.PlayerId;
+        if (!pickOrder.Contains(localId) || playerRoles.ContainsKey(localId)) return;
+
+        destroyPickButtons();
         SoundEffectsManager.Stop("timeMasterShield");
         var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.DraftModePick);
-        writer.Write(PlayerControl.LocalPlayer.PlayerId);
+        writer.Write(localId);
         writer.Write(RoleId);
         writer.Write((byte)flag);
         writer.EndRPC();
-        receivePick(PlayerControl.LocalPlayer.PlayerId, RoleId, (byte)flag);
+        receivePick(localId, RoleId, (byte)flag);
+    }
 
+    private static void destroyPickButtons()
+    {
         try
         {
-            // destroy all the buttons:
             foreach (var button in buttons)
             {
-                button?.gameObject?.Destroy();
+                if (button?.gameObject != null) button.gameObject.Destroy();
             }
-            buttons = new();
         }
         catch (Exception e) { Message(e); }
+        buttons = new List<Component>();
     }
 
     public static void sendPickOrder()
     {
         pickOrder = PlayerControl.AllPlayerControls.ToArray().Select(x => x.PlayerId).OrderBy(_ => Guid.NewGuid()).ToList().ToList();
+        initialPickCount = pickOrder.Count;
         var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.DraftModePickOrder);
         writer.Write((byte)pickOrder.Count);
         foreach (var item in pickOrder)
@@ -545,6 +561,7 @@ internal class RoleDraft
         {
             pickOrder.Add(reader.ReadByte());
         }
+        initialPickCount = pickOrder.Count;
     }
 
     [OnGameStart]
@@ -552,8 +569,10 @@ internal class RoleDraft
     {
 
         isRunning = false;
+        pickOrder.Clear();
         alreadyPicked = new();
         playerRoles = new();
+        initialPickCount = 0;
         buttons = new();
         _pickTable.ClearRows();
 

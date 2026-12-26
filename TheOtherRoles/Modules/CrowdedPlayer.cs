@@ -187,7 +187,8 @@ public static class CrowdedPlayer
     public static void MeetingHudStartPatch_Postfix(MeetingHud __instance)
     {
         if (!Enable) return;
-        __instance.gameObject.AddComponent<MeetingHudPagingBehaviour>().meetingHud = __instance;
+        if (__instance.playerStates != null && __instance.playerStates.Length > 15 && __instance.GetComponent<MeetingHudPagingBehaviour>() == null)
+            __instance.gameObject.AddComponent<MeetingHudPagingBehaviour>().meetingHud = __instance;
     }
 
     [HarmonyPatch(typeof(ShapeshifterMinigame), nameof(ShapeshifterMinigame.Begin))]
@@ -215,6 +216,8 @@ public static class CrowdedPlayer
 
     private class AbstractPagingBehaviour : MonoBehaviour
     {
+        public AbstractPagingBehaviour(IntPtr ptr) : base(ptr) { }
+
         protected const string PAGE_INDEX_GAME_OBJECT_NAME = "PageIndex";
 
         private int _page;
@@ -266,9 +269,15 @@ public static class CrowdedPlayer
         }
     }
 
-    [RegisterInIl2Cpp]
     private class MeetingHudPagingBehaviour : AbstractPagingBehaviour
     {
+        static MeetingHudPagingBehaviour()
+        {
+            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<MeetingHudPagingBehaviour>();
+        }
+
+        public MeetingHudPagingBehaviour(IntPtr ptr) : base(ptr) { }
+
         internal MeetingHud meetingHud = null!;
 
         [HideFromIl2Cpp]
@@ -343,9 +352,15 @@ public static class CrowdedPlayer
         }
     }
 
-    [RegisterInIl2Cpp]
     private class ShapeShifterPagingBehaviour : AbstractPagingBehaviour
     {
+        static ShapeShifterPagingBehaviour()
+        {
+            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<ShapeShifterPagingBehaviour>();
+        }
+
+        public ShapeShifterPagingBehaviour(IntPtr ptr) : base(ptr) { }
+
         public ShapeshifterMinigame shapeshifterMinigame = null!;
         private TextMeshPro PageText = null!;
 
@@ -396,9 +411,15 @@ public static class CrowdedPlayer
         }
     }
 
-    [RegisterInIl2Cpp]
     private class VitalsPagingBehaviour : AbstractPagingBehaviour
     {
+        static VitalsPagingBehaviour()
+        {
+            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<VitalsPagingBehaviour>();
+        }
+
+        public VitalsPagingBehaviour(IntPtr ptr) : base(ptr) { }
+
         public VitalsMinigame vitalsMinigame = null!;
         private TextMeshPro PageText = null!;
 
