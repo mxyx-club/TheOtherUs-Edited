@@ -14,7 +14,7 @@ public class CustomOptionHolder
         ["Random", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"];
 
     public static string[] presets =
-        ["preset1", "preset2", "preset3", "PresetSkeld", "PresetMira", "PresetPolus", "PresetAirship", "PresetFungle", "PresetCustomMap"];
+        ["preset1", "preset2", "preset3", "PresetSkeld", "PresetMira", "PresetPolus", "PresetAirship", "PresetFungle", "PresetCustomMap", "presetTemporary"];
 
     public static CustomOption presetSelection;
     public static CustomOption anyPlayerCanStopStart;
@@ -838,10 +838,16 @@ public class CustomOptionHolder
     public static CustomOption poltergeistCooldown;
     public static CustomOption poltergeistRadius;
 
+    public static RolePickOptionItem exclusiveAssignment1;
+    public static RolePickOptionItem exclusiveAssignment2;
+    public static RolePickOptionItem exclusiveAssignment3;
+    public static RolePickOptionItem exclusiveAssignment4;
+    public static RolePickOptionItem exclusiveAssignment5;
+    public static RolePickOptionItem exclusiveAssignment6;
+
 
     public static void Load()
     {
-        VanillaSettings = Main.Instance.Config.Bind("Preset0", "VanillaOptions", "");
 
         //-------------------------- Role options 0 - 99 -------------------------- //
         presetSelection = Create(0, Types.General, Cs(new Color32(204, 204, 0, 255), "presetSelection"), presets, null, true);
@@ -865,8 +871,8 @@ public class CustomOptionHolder
             {
                 x.SyncMinMax(true, neutralRolesCountMin);
 
-                var neutralMaxValue = x.Selection;
-                var killerMaxActual = killerNeutralRolesCountMax.Selection - 1;
+                var neutralMaxValue = x.GetSelection();
+                var killerMaxActual = killerNeutralRolesCountMax.GetSelection() - 1;
                 if (killerMaxActual > neutralMaxValue)
                 {
                     killerNeutralRolesCountMax.updateSelection(neutralMaxValue + 1);
@@ -877,15 +883,15 @@ public class CustomOptionHolder
             onChange: (x) =>
             {
                 x.SyncMinMax(false, killerNeutralRolesCountMax);
-                if (x.Selection - 1 > neutralRolesCountMin.Selection)
+                if (x.GetSelection() - 1 > neutralRolesCountMin.GetSelection())
                 {
-                    neutralRolesCountMin.updateSelection(x.Selection - 1);
+                    neutralRolesCountMin.updateSelection(x.GetSelection() - 1);
                 }
-                if (x.Selection <= 1)
+                if (x.GetSelection() <= 1)
                 {
-                    if (killerNeutralRolesCountMax.Selection != x.Selection)
+                    if (killerNeutralRolesCountMax.GetSelection() != x.GetSelection())
                     {
-                        killerNeutralRolesCountMax.updateSelection(x.Selection);
+                        killerNeutralRolesCountMax.updateSelection(x.GetSelection());
                     }
                 }
             });
@@ -893,10 +899,10 @@ public class CustomOptionHolder
             onChange: (x) =>
             {
                 x.SyncMinMax(true, killerNeutralRolesCountMin);
-                var currentSelection = x.Selection;
+                var currentSelection = x.GetSelection();
                 if (currentSelection <= 1)
                 {
-                    var minSelection = killerNeutralRolesCountMin.Selection;
+                    var minSelection = killerNeutralRolesCountMin.GetSelection();
                     if (minSelection != currentSelection)
                     {
                         killerNeutralRolesCountMin.updateSelection(currentSelection);
@@ -904,7 +910,7 @@ public class CustomOptionHolder
                 }
 
                 var killerMaxActual = currentSelection - 1;
-                var neutralMaxCurrent = neutralRolesCountMax.Selection;
+                var neutralMaxCurrent = neutralRolesCountMax.GetSelection();
 
                 if (killerMaxActual > 0 && killerMaxActual > neutralMaxCurrent)
                 {
@@ -946,7 +952,7 @@ public class CustomOptionHolder
             ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null);
 
         //Meeting options
-        MeetingOptions = Create(200, Types.General, Cs(new Color32(255, 85, 234, byte.MaxValue), "MeetingOptions"), false, null, true);
+        MeetingOptions = CreateText(Types.General, Cs(new Color32(255, 85, 234, byte.MaxValue), "MeetingOptions"));
         disableMeeting = Create(201, Types.General, "disableMeeting", false, MeetingOptions);
         maxNumberOfMeetings = Create(202, Types.General, "maxNumberOfMeetings", 10, 0, 15, 1, MeetingOptions);
         blockSkippingInGeneralMeetings = Create(203, Types.General, "blockSkippingInGeneralMeetings", ["optionOff", "optionOn", "skipAsSelfVote", "skipAsAbstain", "skipOrAbstainAsSelfVote"], MeetingOptions);
@@ -961,7 +967,7 @@ public class CustomOptionHolder
         exiledShowTeamSelect = Create(212, Types.General, "exiledShowTeamSelect", ["ShowTeamSelect0", "ShowTeamSelect1", "ShowTeamSelect2"], exiledShowTeamNum);
 
         //Task options
-        TaskOptions = Create(300, Types.General, Cs(Palette.CrewmateBlue, "TaskOptions"), false, null, true);
+        TaskOptions = CreateText(Types.General, Cs(Palette.CrewmateBlue, "TaskOptions"));
         WireTaskIsRandomOption = Create(301, Types.General, "WireTaskIsRandomOption", false, TaskOptions);
         WireTaskNumOption = Create(302, Types.General, "WireTaskNumOption", 3f, 1f, 8f, 1f, WireTaskIsRandomOption);
         transparentTasks = Create(303, Types.General, "transparentTasks", false, TaskOptions);
@@ -970,8 +976,25 @@ public class CustomOptionHolder
         finishTasksBeforeHauntingOrZoomingOut = Create(306, Types.General, "finishTasksBeforeHauntingOrZoomingOut", false, TaskOptions);
         disableTaskGameEnd = Create(307, Types.General, "disableTaskGameEnd", false, TaskOptions);
 
+        //Exclusive role groups
+        exclusiveAssignment1 = CreateRolePick(6093, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "1"), null, true,
+            defaultRoles: new List<RoleId> { RoleId.Gunsmith, RoleId.Berserker, RoleId.BountyHunter, RoleId.WolfLord });
+        exclusiveAssignment2 = CreateRolePick(6094, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "2"), exclusiveAssignment1,
+            defaultRoles: new List<RoleId> { RoleId.Ninja, RoleId.Phantom });
+        exclusiveAssignment3 = CreateRolePick(6095, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "3"), exclusiveAssignment2);
+        exclusiveAssignment4 = CreateRolePick(6096, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "4"), exclusiveAssignment3);
+        exclusiveAssignment5 = CreateRolePick(6097, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "5"), exclusiveAssignment4);
+        exclusiveAssignment6 = CreateRolePick(6098, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "6"), exclusiveAssignment5);
+
+        exclusiveAssignment1.HideParentIndent = true;
+        exclusiveAssignment2.HideParentIndent = true;
+        exclusiveAssignment3.HideParentIndent = true;
+        exclusiveAssignment4.HideParentIndent = true;
+        exclusiveAssignment5.HideParentIndent = true;
+        exclusiveAssignment6.HideParentIndent = true;
+
         //Sabotage options
-        SaboOptions = Create(400, Types.General, Cs(Palette.ImpostorRed, "SaboOptions"), false, null, true);
+        SaboOptions = CreateText(Types.General, Cs(Palette.ImpostorRed, "SaboOptions"));
         disableSabotage = Create(401, Types.General, Cs(Palette.ImpostorRed, "disableSabotage"), false, SaboOptions);
         deadImpsBlockSabotage = Create(402, Types.General, Cs(Palette.ImpostorRed, "deadImpsBlockSabotage"), false, SaboOptions);
         enableCamoComms = Create(403, Types.General, Cs(Palette.ImpostorRed, "enableCamoComms"), false, SaboOptions);
@@ -985,7 +1008,7 @@ public class CustomOptionHolder
         FungleReactorTimeLimit = Create(417, Types.General, "FungleReactorTimeLimit", 45f, 0f, 120f, 2.5f, IsReactorDurationSetting);
 
         //Map options
-        MapOptions = Create(500, Types.General, Cs(new Color32(223, 157, 192, byte.MaxValue), "MapOptions"), false, null, true);
+        MapOptions = CreateText(Types.General, Cs(new Color32(223, 157, 192, byte.MaxValue), "MapOptions"));
         //The Skeld
         enableSkeldModify = Create(510, Types.General, Cs(Color.yellow, "The Skeld"), false, MapOptions);
         skeldVitals = Create(511, Types.General, "miraVitals", false, enableSkeldModify);
@@ -1039,15 +1062,15 @@ public class CustomOptionHolder
         wolfLordSpawnRate = CreateRoleOption(101000, Types.Impostor, Cs(WolfLord.color, "WolfLord"), rates, RoleId.WolfLord, null, true);
 
         poucherSpawnRate = CreateRoleOption(103200, Types.Impostor, Cs(Palette.ImpostorRed, "Poucher"), rates, RoleId.Poucher, null, true,
-            onChange: (x) => { if (modifierPoucher.Selection > 0 && x.Selection > 0) x.updateSelection(0); });
+            onChange: (x) => { if (modifierPoucher.GetSelection() > 0 && x.GetSelection() > 0) x.updateSelection(0); });
 
         professionalSpawnRate = CreateRoleOption(103700, Types.Impostor, Cs(Palette.ImpostorRed, "Professional"), rates, RoleId.Professional, null, true,
-            onChange: (x) => { if (modifierProfessional.Selection > 0 && x.Selection > 0) x.updateSelection(0); });
+            onChange: (x) => { if (modifierProfessional.GetSelection() > 0 && x.GetSelection() > 0) x.updateSelection(0); });
         professionalWhoCanSeeBodies = Create(103701, Types.Impostor, "professionalWhoCanSeeBodies",
             ["professionalWhoCanSeeBodies.1", "professionalWhoCanSeeBodies.2", "professionalWhoCanSeeBodies.3"], 1, professionalSpawnRate,
-            onChange: (x) => { if (modifierProfessionalWhoCanSeeBodies.Selection != x.Selection) modifierProfessionalWhoCanSeeBodies.updateSelection(x.Selection); });
+            onChange: (x) => { if (modifierProfessionalWhoCanSeeBodies.GetSelection() != x.GetSelection()) modifierProfessionalWhoCanSeeBodies.updateSelection(x.GetSelection()); });
         professionalBaitKiller = Create(103702, Types.Impostor, "professionalBaitKiller", true, professionalSpawnRate,
-            onChange: (x) => { if (modifierProfessionalBaitKiller.Selection != x.Selection) modifierProfessionalBaitKiller.updateSelection(x.Selection); });
+            onChange: (x) => { if (modifierProfessionalBaitKiller.GetSelection() != x.GetSelection()) modifierProfessionalBaitKiller.updateSelection(x.GetSelection()); });
 
         glitchSpawnRate = CreateRoleOption(101100, Types.Impostor, Cs(Glitch.color, "Glitch"), rates, RoleId.Glitch, null, true);
         glitchMimicCooldown = Create(101101, Types.Impostor, "glitchMimicCooldown", 15f, 10f, 60f, 2.5f, glitchSpawnRate);
@@ -1148,13 +1171,13 @@ public class CustomOptionHolder
         terroristMode = Create(102701, Types.Impostor, "terroristMode", ["terroristMode1", "terroristMode2"], terroristSpawnRate);
         terroristBombCooldown = Create(102702, Types.Impostor, "terroristBombCooldown", 15f, 5f, 60f, 2.5f, terroristSpawnRate);
         terroristBombActiveAfter = Create(102703, Types.Impostor, "terroristBombActiveAfter", 15f, 1f, 15f, 0.5f, terroristSpawnRate,
-            isHidden: () => { return terroristMode.Selection == 0; });
+            isHidden: () => { return terroristMode.GetSelection() == 0; });
         terroristBombDestructionTime = Create(102704, Types.Impostor, "terroristBombDestructionTime", 20f, 0f, 30f, 0.5f, terroristSpawnRate,
-            isHidden: () => { return terroristMode.Selection == 0; });
+            isHidden: () => { return terroristMode.GetSelection() == 0; });
         terroristBombDestructionRange = Create(102705, Types.Impostor, "terroristBombDestructionRange", 3.5f, 0.5f, 15f, 0.5f, terroristSpawnRate, format: "unitMeters");
         terroristBombSoundRange = Create(102709, Types.Impostor, "terroristBombSoundRange", 9f, 0.5f, 15f, 0.5f, terroristSpawnRate, format: "unitMeters");
         terroristBombCanDefuse = Create(102707, Types.Impostor, "terroristBombCanDefuse", true, terroristSpawnRate,
-            isHidden: () => { return terroristMode.Selection == 0; });
+            isHidden: () => { return terroristMode.GetSelection() == 0; });
         terroristDefuseDuration = Create(102708, Types.Impostor, "terroristDefuseDuration", 2f, 0f, 30f, 0.5f, terroristBombCanDefuse);
 
         minerSpawnRate = CreateRoleOption(102800, Types.Impostor, Cs(Miner.color, "Miner"), rates, RoleId.Miner, null, true);
@@ -1426,23 +1449,23 @@ public class CustomOptionHolder
         mayorSpawnRate = CreateRoleOption(301100, Types.Crewmate, Cs(Mayor.color, "Mayor"), rates, RoleId.Mayor, null, true);
         mayorMode = Create(301101, Types.Crewmate, "mayorMode", ["mayorMode0", "mayorMode1", "mayorMode2"], 2, mayorSpawnRate);
         mayorVote = Create(301102, Types.Crewmate, "mayorVote", 2, 1, 5, 1, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection == 2);
+            isHidden: () => mayorMode.GetSelection() == 2);
         mayorMultiVoting = Create(301103, Types.Crewmate, "mayorMultiVoting", true, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection != 0);
+            isHidden: () => mayorMode.GetSelection() != 0);
         mayorRevealVision = Create(301104, Types.Crewmate, "mayorRevealVision", ["-20%", "-30%", "-40%", "-50%"], mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection != 1);
+            isHidden: () => mayorMode.GetSelection() != 1);
         mayorInitialVotes = Create(301105, Types.Crewmate, "mayorInitialVotes", 3f, 1f, 3f, 0.5f, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection != 2);
+            isHidden: () => mayorMode.GetSelection() != 2);
         mayorAddVotes = Create(301106, Types.Crewmate, "mayorAddVotes", 1f, 1f, 2.5f, 0.25f, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection != 2);
+            isHidden: () => mayorMode.GetSelection() != 2);
         mayorMaxVotes = Create(301107, Types.Crewmate, "mayorMaxVoteCount", 5, 1, 15, 1, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection != 2);
+            isHidden: () => mayorMode.GetSelection() != 2);
         mayorVoteLimit = Create(301108, Types.Crewmate, "mayorOneUseVotes", 4, 2, 9, 1, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection != 2);
+            isHidden: () => mayorMode.GetSelection() != 2);
         /*mayorSaveVoteAnime = Create(301130, Types.Crewmate, "mayorSaveVoteAnime", true, mayorSpawnRate, false,
             isHidden: () => mayorMode.selection != 2);*/
         mayorAnonymousVote = Create(301131, Types.Crewmate, "mayorAnonymousVote", true, mayorSpawnRate, false,
-            isHidden: () => mayorMode.Selection == 1);
+            isHidden: () => mayorMode.GetSelection() == 1);
         mayorMeetingButton = Create(301109, Types.Crewmate, "mayorMeetingButton", false, mayorSpawnRate);
 
         prosecutorSpawnRate = CreateRoleOption(303700, Types.Crewmate, Cs(Prosecutor.color, "Prosecutor"), rates, RoleId.Prosecutor, null, true);
@@ -1662,17 +1685,17 @@ public class CustomOptionHolder
         modifierDisperserDispersesToVent = Create(401001, Types.Modifier, "modifierDisperserDispersesToVent", true, modifierDisperser);
 
         modifierPoucher = CreateRoleOption(403700, Types.Modifier, Cs(Palette.ImpostorRed, "Poucher"), rates, RoleId.PoucherModifier, null, true, null,
-            onChange: (x) => { if (poucherSpawnRate.Selection > 0) poucherSpawnRate.updateSelection(0); });
+            onChange: (x) => { if (poucherSpawnRate.GetSelection() > 0) poucherSpawnRate.updateSelection(0); });
         poucherCanBeGuessed = Create(400012, Types.Modifier, "modifierCanBeGuessed", true, modifierPoucher, isHidden: () => !AllowGuessModifier.GetBool());
 
         modifierProfessional = CreateRoleOption(403900, Types.Modifier, Cs(Palette.ImpostorRed, "Professional"), rates, RoleId.ProfessionalModifier, null, true, null,
-            onChange: (x) => { if (professionalSpawnRate.Selection > 0) professionalSpawnRate.updateSelection(0); });
+            onChange: (x) => { if (professionalSpawnRate.GetSelection() > 0) professionalSpawnRate.updateSelection(0); });
         professionalCanBeGuessed = Create(400013, Types.Modifier, "modifierCanBeGuessed", true, modifierProfessional, isHidden: () => !AllowGuessModifier.GetBool());
         modifierProfessionalWhoCanSeeBodies = Create(403901, Types.Modifier, "professionalWhoCanSeeBodies",
             ["professionalWhoCanSeeBodies.1", "professionalWhoCanSeeBodies.2", "professionalWhoCanSeeBodies.3"], modifierProfessional,
-            onChange: (x) => { if (professionalWhoCanSeeBodies.Selection != x.Selection) professionalWhoCanSeeBodies.updateSelection(x.Selection); });
+            onChange: (x) => { if (professionalWhoCanSeeBodies.GetSelection() != x.GetSelection()) professionalWhoCanSeeBodies.updateSelection(x.GetSelection()); });
         modifierProfessionalBaitKiller = Create(403902, Types.Modifier, "professionalBaitKiller", true, modifierProfessional,
-            onChange: (x) => { if (professionalBaitKiller.Selection != x.Selection) professionalBaitKiller.updateSelection(x.Selection); });
+            onChange: (x) => { if (professionalBaitKiller.GetSelection() != x.GetSelection()) professionalBaitKiller.updateSelection(x.GetSelection()); });
 
         modifierSpecoality = CreateRoleOption(403500, Types.Modifier, Cs(Palette.ImpostorRed, "Specoality"), rates, RoleId.Specoality, null, true);
         specoalityCanBeGuessed = Create(400014, Types.Modifier, "modifierCanBeGuessed", true, modifierSpecoality, isHidden: () => !AllowGuessModifier.GetBool());

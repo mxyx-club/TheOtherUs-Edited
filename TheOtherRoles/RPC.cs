@@ -1,6 +1,7 @@
 #nullable enable
 using AmongUs.GameOptions;
 using PowerTools;
+using System.IO;
 using TheOtherRoles.Attributes;
 using TheOtherRoles.Mode;
 using TheOtherRoles.Objects;
@@ -169,6 +170,7 @@ public enum CustomRPC : byte
     RecordEvent,
 
     NetworkObjectSpawn,
+    ShareRolePicks,
 }
 
 public static class RPCProcedure
@@ -223,14 +225,38 @@ public static class RPCProcedure
             for (var i = 0; i < numberOfOptions; i++)
             {
                 var optionId = reader.ReadPackedUInt32();
-                var selection = reader.ReadPackedUInt32();
-                var option = CustomOption.Options.First(option => option.Id == (int)optionId);
-                option.updateSelection((int)selection);
+                var option = CustomOption.Options.FirstOrDefault(o => o.Id == (int)optionId);
+                if (option == null)
+                    throw new InvalidDataException($"未知选项 ID {optionId}");
+                CustomOption.ReadOptionValuePayload(reader, option);
             }
         }
         catch (Exception e)
         {
             Error("Error while deserializing options: " + e.Message);
+        }
+    }
+
+    public static void HandleShareRolePicksObsolete(byte numberOfPicks, MessageReader reader)
+    {
+        try
+        {
+            var isHost = PlayerControl.LocalPlayer != null && AmongUsClient.Instance?.AmHost == true;
+            for (var i = 0; i < numberOfPicks; i++)
+            {
+                var optionId = reader.ReadUInt16();
+                var count = reader.ReadByte();
+                var roles = new List<RoleId>(count);
+                for (var j = 0; j < count; j++) roles.Add((RoleId)reader.ReadByte());
+                if (isHost) continue; // host keeps its own picks; this packet is only for clients
+                var option = CustomOption.Options.OfType<RolePickOptionItem>().FirstOrDefault(o => o.Id == optionId);
+                if (option == null) continue;
+                option.ApplyFromHost(roles);
+            }
+        }
+        catch (Exception e)
+        {
+            Error("Error while deserializing role picks: " + e.Message);
         }
     }
 

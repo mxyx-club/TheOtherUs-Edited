@@ -688,8 +688,6 @@ public static class RoleHelpers
 
         blockedRolePairings.Add([RoleId.Vampire, RoleId.Warlock, RoleId.Witch]);
         blockedRolePairings.Add([RoleId.Vulture, RoleId.Cleaner, RoleId.Pelican]);
-        blockedRolePairings.Add([RoleId.Ninja, RoleId.Phantom]);
-        blockedRolePairings.Add([RoleId.Gunsmith, RoleId.Berserker, RoleId.BountyHunter, RoleId.WolfLord]);
         blockedRolePairings.Add([RoleId.Mayor, RoleId.Prosecutor]);
         blockedRolePairings.Add([RoleId.Prophet, RoleId.Oracle]);
         blockedRolePairings.Add([RoleId.Medic, RoleId.BodyGuard]);
@@ -713,6 +711,12 @@ public static class RoleHelpers
         if (Vampire.canRecruit)
         {
             blockedRolePairings.Add([RoleId.Vampire, RoleId.Mimic]);
+        }
+
+        foreach (var pick in CustomOption.Options.OfType<RolePickOptionItem>())
+        {
+            if (pick.Selected.Count == 0) continue;
+            blockedRolePairings.Add(pick.Selected.ToArray());
         }
     }
 

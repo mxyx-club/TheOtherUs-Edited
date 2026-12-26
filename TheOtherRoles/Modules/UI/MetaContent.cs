@@ -177,7 +177,7 @@ public class MSMultiString : MetaContent
 
                 if (!isCjk && c != ' ')
                 {
-                            var wordEnd = i;
+                    var wordEnd = i;
                     while (wordEnd < segment.Length && segment[wordEnd] <= 0x2000 && segment[wordEnd] != ' ')
                         wordEnd++;
                     var word = segment.Substring(i, wordEnd - i);

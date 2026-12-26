@@ -10,6 +10,13 @@ public class ScrollCuller : MonoBehaviour
     private float viewHeight;
     private List<(GameObject obj, float top, float bottom)> entries = new();
 
+    public float MinVisibleRatio = 0.62f;
+
+    public void AddEntry(GameObject obj, float top, float bottom)
+    {
+        if (obj != null) entries.Add((obj, top, bottom));
+    }
+
     public void Setup(Transform inner, float viewHeight, List<(GameObject obj, float top, float bottom)> entries)
     {
         this.inner = inner;
@@ -29,7 +36,7 @@ public class ScrollCuller : MonoBehaviour
         {
             if (obj == null) continue;
 
-                var visTop = top + scrollY;
+            var visTop = top + scrollY;
             var visBottom = bottom + scrollY;
 
             var height = Mathf.Max(0.0001f, visTop - visBottom);
@@ -37,7 +44,7 @@ public class ScrollCuller : MonoBehaviour
             var visibleBottom = Mathf.Max(visBottom, -halfH);
             var visibleRatio = Mathf.Max(0f, visibleTop - visibleBottom) / height;
 
-            obj.SetActive(visibleRatio >= 0.62f);
+            obj.SetActive(visibleRatio >= MinVisibleRatio);
         }
     }
 }

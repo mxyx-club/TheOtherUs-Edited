@@ -1,469 +1,11 @@
 using AmongUs.GameOptions;
-using BepInEx.Configuration;
-using BepInEx.Unity.IL2CPP;
 using Il2CppSystem.Linq;
-using System.Globalization;
-using System.IO;
 using System.Text;
 using TheOtherRoles.Mode;
 using UnityEngine.UI;
 using static TheOtherRoles.Options.CustomOption;
 
 namespace TheOtherRoles.Options;
-
-public enum CustomOptionType
-{
-    General,
-    Guesser,
-    Impostor,
-    Neutral,
-    Crewmate,
-    Modifier,
-    GhostRole,
-    //Advanced,
-    // GameMode
-}
-
-public class CustomOption
-{
-    private static List<CustomOption> _options = new();
-    public static IReadOnlyList<CustomOption> Options => _options;
-    public static int Preset;
-    public static ConfigEntry<string> VanillaSettings;
-
-    public int DefaultSelection;
-    public ConfigEntry<int> Entry;
-
-    public string Format;
-    public int Id;
-    public bool IsHeader;
-    public string Name;
-    public Action<CustomOption> OnChange;
-    public OptionBehaviour OptionBehaviour;
-    public CustomOption Parent;
-    public int Selection;
-    public object[] Selections;
-    public CustomOptionType Type;
-    public Func<bool> IsHiddenFunc;
-    public bool IsText;
-    public CustomGameModes GameMode = CustomGameModes.Classic;
-
-    public RoleId RoleId;
-
-    public static readonly Dictionary<RoleId, CustomOption> RoleIdOptions = new();
-
-    public static CustomOption GetRoleOption(RoleId roleId) => RoleIdOptions.TryGetValue(roleId, out var opt) ? opt : null;
-
-    // Option creation
-
-    public CustomOption(int id, CustomOptionType type, string name, object[] selections, object defaultValue,
-        CustomOption parent, bool isHeader, Func<bool> isHidden = null, Action<CustomOption> onChange = null,
-        string format = "")
-    {
-        Id = id;
-        Name = name;
-        Format = format;
-        Selections = selections;
-        var index = Array.IndexOf(selections, defaultValue);
-        DefaultSelection = index >= 0 ? index : 0;
-        Parent = parent;
-        IsHeader = isHeader;
-        Type = type;
-        OnChange = onChange;
-        IsText = false;
-        IsHiddenFunc = isHidden;
-        Selection = 0;
-        if (id != 0)
-        {
-            Entry = Main.Instance.Config.Bind($"Preset{Preset}", id.ToString(), DefaultSelection);
-            Selection = Mathf.Clamp(Entry.Value, 0, selections.Length - 1);
-        }
-
-        _options.Add(this);
-    }
-
-    public static CustomOption Create(int id, CustomOptionType type, string name, string[] selections,
-        CustomOption parent = null, bool isHeader = false, Func<bool> isHidden = null, Action<CustomOption> onChange = null,
-        string format = "")
-    {
-        return new CustomOption(id, type, name, selections, "", parent, isHeader, isHidden, onChange, format);
-    }
-
-    public static CustomOption CreateRoleOption(int id, CustomOptionType type, string name, string[] selections,
-        RoleId roleId, CustomOption parent = null, bool isHeader = false, Func<bool> isHidden = null,
-        Action<CustomOption> onChange = null, string format = "")
-    {
-        var option = new CustomOption(id, type, name, selections, "", parent, isHeader, isHidden, onChange, format)
-        {
-            RoleId = roleId
-        };
-        RoleIdOptions[roleId] = option;
-        return option;
-    }
-
-    public static CustomOption CreateRoleOption(int id, CustomOptionType type, string name, bool defaultValue,
-        RoleId roleId, CustomOption parent = null, bool isHeader = false, Func<bool> isHidden = null,
-        Action<CustomOption> onChange = null, string format = "")
-    {
-        string[] selections = name.Contains("Options") ? ["ExpandOptions", "CollapseOptions"] : ["optionOff", "optionOn"];
-        var defaultSelection = defaultValue ? selections[1] : selections[0];
-        var option = new CustomOption(id, type, name, selections, defaultSelection, parent, isHeader, isHidden, onChange, format)
-        {
-            RoleId = roleId
-        };
-        RoleIdOptions[roleId] = option;
-        return option;
-    }
-
-    public static CustomOption Create(int id, CustomOptionType type, string name, string[] selections, int defaultIndex,
-        CustomOption parent = null, bool isHeader = false, Func<bool> isHidden = null, Action<CustomOption> onChange = null,
-        string format = "")
-    {
-        return new CustomOption(id, type, name, selections, selections[defaultIndex], parent, isHeader, isHidden, onChange, format);
-    }
-
-    public static CustomOption Create(int id, CustomOptionType type, string name, float defaultValue, float min,
-        float max, float step, CustomOption parent = null, bool isHeader = false, Func<bool> isHidden = null, Action<CustomOption> onChange = null,
-        string format = "")
-    {
-        List<object> selections = new();
-        for (var s = min; s <= max; s += step) selections.Add(s);
-        return new CustomOption(id, type, name, selections.ToArray(), defaultValue, parent, isHeader, isHidden, onChange, format);
-    }
-
-    public static CustomOption Create(int id, CustomOptionType type, string name, bool defaultValue,
-        CustomOption parent = null, bool isHeader = false, Func<bool> isHidden = null, Action<CustomOption> onChange = null,
-        string format = "")
-    {
-        string[] selections = name.Contains("Options") ? ["ExpandOptions", "CollapseOptions"] : ["optionOff", "optionOn"];
-        var defaultSelection = defaultValue ? selections[1] : selections[0];
-        return new CustomOption(id, type, name, selections, defaultSelection, parent, isHeader, isHidden, onChange, format);
-    }
-
-    // Static behaviour
-
-    public void SyncMinMax(bool isMax, params CustomOption[] opts)
-    {
-        foreach (var opt in opts)
-        {
-
-            if (!isMax && Selection > opt.Selection)
-            {
-                opt.updateSelection(Selection);
-
-            }
-            else if (isMax && Selection < opt.Selection)
-            {
-                opt.updateSelection(Selection);
-            }
-        }
-    }
-
-    public static void switchPreset(int newPreset)
-    {
-        saveVanillaOptions();
-        Preset = newPreset;
-        VanillaSettings = Main.Instance.Config.Bind($"Preset{Preset}", "GameOptions", "");
-        loadVanillaOptions();
-        foreach (var option in Options)
-        {
-            if (option.Id == 0) continue;
-
-            option.Entry = Main.Instance.Config.Bind($"Preset{Preset}", option.Id.ToString(), option.DefaultSelection);
-            option.Selection = Mathf.Clamp(option.Entry.Value, 0, option.Selections.Length - 1);
-            if (option.OptionBehaviour is not null and StringOption stringOption)
-            {
-                stringOption.oldValue = stringOption.Value = option.Selection;
-                stringOption.ValueText.text = option.GetString();
-            }
-        }
-    }
-
-    public static void saveVanillaOptions()
-    {
-        VanillaSettings.Value =
-            Convert.ToBase64String(GameOptionsManager.Instance.gameOptionsFactory.ToBytes(GameManager.Instance.LogicOptions.currentGameOptions));
-    }
-
-    public static void loadVanillaOptions()
-    {
-        var optionsString = VanillaSettings.Value;
-        if (optionsString == "") return;
-        GameOptionsManager.Instance.GameHostOptions =
-            GameOptionsManager.Instance.gameOptionsFactory.FromBytes(Convert.FromBase64String(optionsString));
-        GameOptionsManager.Instance.CurrentGameOptions = GameOptionsManager.Instance.GameHostOptions;
-        GameManager.Instance.LogicOptions.SetGameOptions(GameOptionsManager.Instance.CurrentGameOptions);
-        GameManager.Instance.LogicOptions.SyncOptions();
-    }
-
-    public static void ShareOptionChange(uint optionId)
-    {
-        var option = Options.FirstOrDefault(x => x.Id == optionId);
-        if (option == null) return;
-        var writer = StartRPC(CustomRPC.ShareOptions);
-        writer.Write((byte)1);
-        writer.WritePacked((uint)option.Id);
-        writer.WritePacked(Convert.ToUInt32(option.Selection));
-        writer.EndRPC();
-    }
-
-    public static void ShareOptionSelections()
-    {
-        if (PlayerControl.AllPlayerControls.ToList().Count <= 1 ||
-            (!AmongUsClient.Instance!.AmHost && PlayerControl.LocalPlayer == null)) return;
-        var optionsList = new List<CustomOption>(Options);
-        while (optionsList.Any())
-        {
-            var amount = (byte)Math.Min(optionsList.Count, 200); // takes less than 3 bytes per option on average
-            var writer = StartRPC(CustomRPC.ShareOptions);
-            writer.Write(amount);
-            for (var i = 0; i < amount; i++)
-            {
-                var option = optionsList[0];
-                optionsList.RemoveAt(0);
-                writer.WritePacked((uint)option.Id);
-                writer.WritePacked(Convert.ToUInt32(option.Selection));
-            }
-
-            writer.EndRPC();
-        }
-    }
-
-    // Getter
-
-    public int GetSelection()
-    {
-        return Selection;
-    }
-
-    public T GetSelection<T>() where T : Enum
-    {
-        return (T)Enum.ToObject(typeof(T), Selection);
-    }
-
-    public bool GetBool()
-    {
-        return Selection > 0;
-    }
-
-    public float GetFloat()
-    {
-        return (float)Selections[Selection];
-    }
-
-    public int GetInt()
-    {
-        return (int)GetFloat();
-    }
-
-    public int GetQuantity()
-    {
-        return Selection + 1;
-    }
-
-    public bool IsHidden()
-    {
-        return IsHiddenFunc != null && IsHiddenFunc.Invoke();
-    }
-
-    public bool IsEnbaled()
-    {
-        var enabled = true;
-        var parent = Parent;
-        while (parent != null && enabled)
-        {
-            if (parent.Selection == 0)
-            {
-                enabled = false;
-                break;
-            }
-            if (parent.IsHidden())
-            {
-                enabled = false;
-                break;
-            }
-
-            parent = parent.Parent;
-        }
-
-        return !IsHidden() && enabled;
-    }
-
-    public string GetString()
-    {
-        var selObj = Selections[Selection];
-        var sel = selObj is float f ? Math.Round(f, 2).ToString("0.##", CultureInfo.InvariantCulture) : selObj.ToString();
-        if (!string.IsNullOrEmpty(Format)) return string.Format(Format.Translate(), sel);
-        return sel switch
-        {
-            "optionOn" => "<color=#FFFF00FF>" + sel.Translate() + "</color>",
-            "optionOff" => "<color=#CCCCCCFF>" + sel.Translate() + "</color>",
-            "ExpandOptions" => "<color=#CCCCCCFF>" + sel.Translate() + "</color>",
-            "CollapseOptions" => "<color=#CCCCCCFF>" + sel.Translate() + "</color>",
-            _ => sel.Translate(),
-        };
-    }
-
-    public string GetName()
-    {
-        return Name.Translate();
-    }
-
-    // Option changes
-    public void updateSelection(int newSelection)
-    {
-        Selection = Mathf.Clamp((newSelection + Selections.Length) % Selections.Length, 0, Selections.Length - 1);
-
-        try
-        {
-            OnChange?.Invoke(this);
-        }
-        catch
-        {
-            // ignored
-        }
-
-        if (OptionBehaviour is not null and StringOption stringOption)
-        {
-            stringOption.oldValue = stringOption.Value = Selection;
-            stringOption.ValueText.text = GetString();
-            if (AmongUsClient.Instance?.AmHost != true || !PlayerControl.LocalPlayer) return;
-            if (Id == 0 && Selection != Preset)
-            {
-                switchPreset(Selection); // Switch presets
-                ShareOptionSelections();
-            }
-            else if (Entry != null)
-            {
-                Entry.Value = Selection; // Save selection to config
-                ShareOptionChange((uint)Id); // Share single selection
-            }
-        }
-        else if (Id == 0 && AmongUsClient.Instance?.AmHost == true && PlayerControl.LocalPlayer)
-        {
-            // Share the preset switch for random maps, even if the menu isnt open!
-            switchPreset(Selection);
-            ShareOptionSelections(); // Share all selections
-        }
-        if (AmongUsClient.Instance?.AmHost == true) GameOptionsMenuUpdatePatch.update = true;
-    }
-
-    public static byte[] serializeOptions()
-    {
-        using (var memoryStream = new MemoryStream())
-        {
-            using (var binaryWriter = new BinaryWriter(memoryStream))
-            {
-                var lastId = -1;
-                foreach (var option in Options.OrderBy(x => x.Id))
-                {
-                    if (option.Id == 0) continue;
-
-                    int idDelta = option.Id - lastId - 1;
-                    lastId = option.Id;
-
-                    bool consecutive = idDelta == 0;
-
-                    uint value = (uint)option.Selection;
-                    if (!consecutive)
-                    {
-                        value |= 0x80;
-                        value |= (uint)idDelta << 8;
-                    }
-
-                    while (value > 0x7F)
-                    {
-                        binaryWriter.Write((byte)((value & 0x7F) | 0x80));
-                        value >>= 7;
-                    }
-                    binaryWriter.Write((byte)value);
-                }
-
-                binaryWriter.Flush();
-                return memoryStream.ToArray();
-            }
-        }
-    }
-
-    public static void deserializeOptions(byte[] inputValues)
-    {
-        try
-        {
-            var reader = new BinaryReader(new MemoryStream(inputValues));
-            int lastId = -1;
-
-            while (reader.BaseStream.Position < inputValues.Length)
-            {
-                uint value = 0;
-                int shift = 0;
-                byte b;
-                do
-                {
-                    b = reader.ReadByte();
-                    value |= (uint)(b & 0x7F) << shift;
-                    shift += 7;
-                } while ((b & 0x80) != 0);
-
-                bool consecutive = (value & 0x80) == 0;
-                int selection = (int)(value & 0x7F);
-
-                int currentId;
-                if (consecutive)
-                {
-                    currentId = lastId + 1;
-                }
-                else
-                {
-                    int idDelta = (int)((value >> 8) & 0x7FFFFF);
-                    currentId = lastId + idDelta + 1;
-                }
-
-                lastId = currentId;
-
-                var option = Options.FirstOrDefault(x => x.Id == currentId);
-                if (option != null)
-                {
-                    option.updateSelection(selection);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            Warn($"反序列化失败: {e}");
-            FastDestroyableSingleton<HudManager>.Instance?.Chat?.AddChat(PlayerControl.LocalPlayer, "设置粘贴失败: 无效的格式");
-        }
-    }
-
-    // Copy to or paste from clipboard (as string)
-    public static void copyToClipboard()
-    {
-        GUIUtility.systemCopyBuffer = $"{Main.Version}!{Convert.ToBase64String(serializeOptions())}!{VanillaSettings.Value}";
-    }
-
-    public static bool pasteFromClipboard()
-    {
-        var allSettings = GUIUtility.systemCopyBuffer;
-        try
-        {
-            var settingsSplit = allSettings.Split("!");
-            var versionInfo = settingsSplit[0];
-            var torSettings = settingsSplit[1];
-            var vanillaSettingsSub = settingsSplit[2];
-            deserializeOptions(Convert.FromBase64String(torSettings));
-
-            VanillaSettings.Value = vanillaSettingsSub;
-            loadVanillaOptions();
-            return true;
-        }
-        catch (Exception e)
-        {
-            Warn($"试图粘贴无效的设置 : {e}");
-            FastDestroyableSingleton<HudManager>.Instance?.Chat?.AddChat(PlayerControl.LocalPlayer, "试图粘贴无效的设置");
-            SoundEffectsManager.Play("fail");
-            return false;
-        }
-    }
-}
 
 [HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.Start))]
 internal class GameOptionsMenuStartPatch
@@ -478,6 +20,8 @@ internal class GameOptionsMenuStartPatch
         }
         GameObject.Find("ResetToDefault")?.Destroy();
         GameObject.Find("ConfirmEjects")?.Destroy();
+        if (__instance.Children != null)
+            __instance.Children = __instance.Children.Where(c => c != null).ToArray();
         if (GameObject.Find("CopyButton") != null) return;
         // create copy to clipboard and paste from clipboard buttons.
         var template = GameObject.Find("CloseButton");
@@ -550,6 +94,8 @@ internal class GameOptionsMenuStartPatch
 
         var template = UObject.FindObjectsOfType<StringOption>().FirstOrDefault();
         if (template == null) return;
+        var toggleTemplate = __instance.GetComponentsInChildren<ToggleOption>(true).FirstOrDefault(t => t.Title == StringNames.GameConfirmImpostor)
+            ?? __instance.GetComponentsInChildren<ToggleOption>(true).FirstOrDefault();
         var gameSettings = GameObject.Find("Game Settings");
         if (gameSettings == null) return;
 
@@ -571,7 +117,8 @@ internal class GameOptionsMenuStartPatch
             var obj = gameSettings.transform.parent.Find(type + "Tab");
             if (obj != null)
             {
-                obj.transform.FindChild("../../GameGroup/Text").GetComponent<TextMeshPro>().SetText(GetString("TabGroup." + type));
+                var existingText = obj.transform.Find("GameGroup/Text")?.GetComponent<TextMeshPro>();
+                if (existingText != null) existingText.text = GetString("TabGroup." + type);
                 continue;
             }
 
@@ -587,7 +134,7 @@ internal class GameOptionsMenuStartPatch
             menuObj.transform.FindChild("UI_Scrollbar").transform.localPosition += new Vector3(1.6f, 0f, 0f);
             menuObj.transform.FindChild("UI_ScrollbarTrack").transform.localPosition += new Vector3(1.6f, 0f, 0f);
             menuObj.transform.FindChild("GameGroup/SliderInner").transform.localPosition += new Vector3(-0.1f, 0f, 0f);
-            menuObj.transform.FindChild("GameGroup/Text").transform.localPosition += new Vector3(-0.6f, 0f, 0f);
+            menuObj.transform.Find("GameGroup/Text")?.localPosition += new Vector3(-0.6f, 0f, 0f);
 
             var menu = menuObj.transform.FindChild("GameGroup/SliderInner").GetComponent<GameOptionsMenu>();
 
@@ -597,30 +144,157 @@ internal class GameOptionsMenuStartPatch
             foreach (var option in CustomOption.Options)
             {
                 if (option.Type != type) continue;
-                if (option.OptionBehaviour == null)
+                try
                 {
-                    var stringOption = UObject.Instantiate(template, menu.transform);
-                    stringOptions.Add(stringOption);
-                    //optionBehaviours[(int)option.type].Add(stringOption);
-                    stringOption.OnValueChanged = new Action<OptionBehaviour>(o => { });
-                    stringOption.TitleText.text = option.GetName();
-                    stringOption.Value = stringOption.oldValue = option.Selection;
-                    stringOption.ValueText.text = option.GetString();
-                    stringOption.name = "Option_" + option.Id.ToString();
+                    if (option.OptionBehaviour == null || option.OptionBehaviour.gameObject == null)
+                    {
+                        option.OptionBehaviour = null;
+                        if (option is BooleanOptionItem && !option.IsHeader && toggleTemplate != null)
+                        {
+                            toggleTemplate.gameObject.SetActive(false);
+                            var toggleOption = UObject.Instantiate(toggleTemplate, menu.transform);
+                            toggleTemplate.gameObject.SetActive(true);
+                            stringOptions.Add(toggleOption);
+                            toggleOption.name = "Option_" + option.Id.ToString();
+                            toggleOption.OnValueChanged = new Action<OptionBehaviour>(o => { });
+                            option.OptionBehaviour = toggleOption;
 
-                    option.OptionBehaviour = stringOption;
+                            if (toggleOption.TitleText != null) toggleOption.TitleText.text = option.GetName();
+                            if (toggleOption.CheckMark != null) toggleOption.CheckMark.enabled = ((BooleanOptionItem)option).Value;
 
-                    float yoffset = option.IsText ? 100f : 0f;
-                    stringOption.transform.FindChild("Background").localScale = new Vector3(1.6f, 1f, 1f);
-                    stringOption.transform.FindChild("Plus_TMP").localPosition += new Vector3(1.4f, yoffset, 0f);
-                    stringOption.transform.FindChild("Minus_TMP").localPosition += new Vector3(1.0f, yoffset, 0f);
-                    stringOption.transform.FindChild("Value_TMP").localPosition += new Vector3(1.2f, yoffset, 0f);
-                    stringOption.transform.FindChild("Value_TMP").GetComponent<RectTransform>().sizeDelta = new Vector2(1.6f, 0.26f);
-                    stringOption.transform.FindChild("Title_TMP").localPosition += new Vector3(option.IsText ? 0.25f : 0.1f, option.IsText ? -0.1f : 0f, 0f);
-                    stringOption.transform.FindChild("Title_TMP").GetComponent<RectTransform>().sizeDelta = new Vector2(5.5f, 0.37f);
+                            var rowPos = toggleOption.transform.localPosition;
+                            rowPos.x = template.transform.localPosition.x;
+                            toggleOption.transform.localPosition = rowPos;
+                            toggleOption.transform.localScale = template.transform.localScale;
+
+                            var bgT = toggleOption.transform.Find("Background");
+                            if (bgT != null) bgT.localScale = new Vector3(1.6f, 1f, 1f);
+
+                            var tplTitle = template.transform.Find("Title_TMP");
+                            var tplVal = template.transform.Find("Value_TMP");
+                            float refTitleX = (tplTitle != null ? tplTitle.localPosition.x : -1.1f) + 0.1f;
+                            float refValX = (tplVal != null ? tplVal.localPosition.x : 0f) + 1.2f;
+
+                            if (toggleOption.TitleText != null)
+                            {
+                                var rect = toggleOption.TitleText.GetComponent<RectTransform>();
+                                var srcRect = tplTitle != null ? tplTitle.GetComponent<RectTransform>() : null;
+                                if (rect != null && srcRect != null)
+                                {
+                                    rect.anchorMin = srcRect.anchorMin;
+                                    rect.anchorMax = srcRect.anchorMax;
+                                    rect.pivot = srcRect.pivot;
+                                    rect.localPosition = new Vector3(tplTitle.localPosition.x + 0.1f, toggleOption.TitleText.transform.localPosition.y, toggleOption.TitleText.transform.localPosition.z);
+                                    rect.sizeDelta = new Vector2(5.5f, 0.37f);
+                                }
+                                if (tplTitle != null && tplTitle.GetComponent<TextMeshPro>() is TextMeshPro tplTmp)
+                                {
+                                    toggleOption.TitleText.enableAutoSizing = tplTmp.enableAutoSizing;
+                                    toggleOption.TitleText.fontSize = tplTmp.fontSize;
+                                    toggleOption.TitleText.fontSizeMin = tplTmp.fontSizeMin;
+                                    toggleOption.TitleText.fontSizeMax = tplTmp.fontSizeMax;
+                                    toggleOption.TitleText.alignment = tplTmp.alignment;
+                                }
+                                else
+                                {
+                                    toggleOption.TitleText.enableAutoSizing = false;
+                                    toggleOption.TitleText.fontSize = 2f;
+                                    toggleOption.TitleText.alignment = TextAlignmentOptions.Left;
+                                }
+                            }
+
+                            // 勾选框按钮 CheckBox 对齐到右侧数值列，触发盒挂在 CheckBox 下随它一起移动
+                            var checkboxGo = toggleOption.transform.Find("CheckBox");
+                            if (checkboxGo != null)
+                                checkboxGo.localPosition = new Vector3(refValX, checkboxGo.localPosition.y, checkboxGo.localPosition.z);
+
+                            foreach (var col in toggleOption.GetComponentsInChildren<Collider2D>(true))
+                                if (col != null) col.enabled = false;
+
+                            var mainBtn = checkboxGo != null ? checkboxGo.GetComponent<PassiveButton>() : null;
+                            if (mainBtn == null) mainBtn = toggleOption.GetComponentInChildren<PassiveButton>(true);
+                            foreach (var b in toggleOption.GetComponentsInChildren<PassiveButton>(true))
+                            {
+                                if (b == null) continue;
+                                b.OnClick.RemoveAllListeners();
+                                b.OnClick = new Button.ButtonClickedEvent();
+                                if (b != mainBtn) b.gameObject.SetActive(false);
+                            }
+
+                            if (mainBtn != null && toggleOption.CheckMark != null)
+                            {
+                                mainBtn.gameObject.SetActive(true);
+                                mainBtn.enabled = true;
+                                mainBtn.ClickMask = null;
+                                mainBtn.OnClick.AddListener((Action)(() => option.updateSelection(option.GetSelection() + 1)));
+
+                                // 挂在 CheckMark 下与勾选图标严格重合（若图标为隐藏开启状态也不影响碰撞盒位置）
+                                var hitGo = toggleOption.CheckMark.transform.Find("ModToggleHitbox")?.gameObject;
+                                if (hitGo == null)
+                                {
+                                    hitGo = new GameObject("ModToggleHitbox");
+                                    hitGo.transform.SetParent(toggleOption.CheckMark.transform, false);
+                                }
+                                hitGo.transform.localPosition = Vector3.zero;
+                                hitGo.transform.localRotation = Quaternion.identity;
+                                var lossy = hitGo.transform.lossyScale;
+                                float sx = Math.Abs(lossy.x) > 0.001f ? lossy.x : 1f;
+                                float sy = Math.Abs(lossy.y) > 0.001f ? lossy.y : 1f;
+                                var hitCol = hitGo.GetComponent<BoxCollider2D>() ?? hitGo.AddComponent<BoxCollider2D>();
+                                hitCol.size = new Vector2(0.5f / sx, 0.5f / sy);
+                                hitCol.offset = Vector2.zero;
+                                hitCol.enabled = true;
+                                mainBtn.Colliders = new Collider2D[] { hitCol };
+                            }
+                            // 确保 OnValueChanged 非空且不会触发原版 ValueChanged（Toggle() 会调用它）
+                            toggleOption.OnValueChanged = new Action<OptionBehaviour>(o => { });
+                        }
+                        else
+                        {
+                            var stringOption = UObject.Instantiate(template, menu.transform);
+                            stringOptions.Add(stringOption);
+                            option.OptionBehaviour = stringOption;
+                            stringOption.OnValueChanged = new Action<OptionBehaviour>(o => { });
+                            if (stringOption.TitleText != null) stringOption.TitleText.text = option.GetName();
+                            stringOption.Value = stringOption.oldValue = option.GetSelection();
+                            if (stringOption.ValueText != null) stringOption.ValueText.text = option.GetString();
+                            stringOption.name = "Option_" + option.Id.ToString();
+
+                            float yoffset = option.IsText ? 100f : 0f;
+                            var bg = stringOption.transform.Find("Background");
+                            if (bg != null) bg.localScale = new Vector3(1.6f, 1f, 1f);
+                            var plus = stringOption.transform.Find("Plus_TMP");
+                            if (plus != null) plus.localPosition += new Vector3(1.4f, yoffset, 0f);
+                            var minus = stringOption.transform.Find("Minus_TMP");
+                            if (minus != null) minus.localPosition += new Vector3(1.0f, yoffset, 0f);
+                            var valTMP = stringOption.transform.Find("Value_TMP");
+                            if (valTMP != null)
+                            {
+                                valTMP.localPosition += new Vector3(1.2f, yoffset, 0f);
+                                valTMP.GetComponent<RectTransform>().sizeDelta = new Vector2(1.6f, 0.26f);
+                                if (option.IsText) valTMP.gameObject.SetActive(false);
+                            }
+                            var titleTMP = stringOption.transform.Find("Title_TMP");
+                            if (titleTMP != null)
+                            {
+                                titleTMP.localPosition += new Vector3(option.IsText ? 0.25f : 0.1f, option.IsText ? -0.1f : 0f, 0f);
+                                titleTMP.GetComponent<RectTransform>().sizeDelta = new Vector2(5.5f, 0.37f);
+                            }
+                            if (option is RolePickOptionItem rolePick)
+                                rolePick.SetupRow(stringOption);
+                        }
+                    }
+
+                    if (option.OptionBehaviour != null && option.OptionBehaviour.gameObject != null)
+                    {
+                        option.OptionBehaviour.gameObject.SetActive(true);
+                        option.RefreshDisplay();
+                    }
                 }
-
-                option.OptionBehaviour.gameObject.SetActive(true);
+                catch (Exception e)
+                {
+                    Warn($"创建选项行失败 ({option.Id} {option.Name}): {e.Message}");
+                }
             }
             menu.Children = stringOptions.ToArray();
             menuObj.gameObject.SetActive(false);
@@ -668,6 +342,7 @@ internal class GameOptionsMenuStartPatch
 
     private static void setListener(Dictionary<GameObject, SpriteRenderer> settingsHighlightMap, int index)
     {
+        RolePickOptionItem.ClosePicker();
         foreach (var entry in settingsHighlightMap)
         {
             entry.Key.SetActive(false);
@@ -676,6 +351,32 @@ internal class GameOptionsMenuStartPatch
 
         settingsHighlightMap.ElementAt(index).Key.SetActive(true);
         settingsHighlightMap.ElementAt(index).Value.enabled = true;
+    }
+}
+
+[HarmonyPatch(typeof(ToggleOption), nameof(ToggleOption.OnEnable))]
+public class ToggleOptionEnablePatch
+{
+    public static bool Prefix(ToggleOption __instance)
+    {
+        var option = CustomOption.Options.FirstOrDefault(o => o.OptionBehaviour == __instance);
+        if (option == null) return true;
+        __instance.TitleText.text = option.GetName();
+        if (option is BooleanOptionItem b && __instance.CheckMark != null)
+            __instance.CheckMark.enabled = b.Value;
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(ToggleOption), nameof(ToggleOption.Toggle))]
+public class ToggleOptionTogglePatch
+{
+    public static bool Prefix(ToggleOption __instance)
+    {
+        var option = CustomOption.Options.FirstOrDefault(o => o.OptionBehaviour == __instance);
+        if (option == null) return true;
+        option.updateSelection(option.GetSelection() + 1);
+        return false;
     }
 }
 
@@ -689,8 +390,15 @@ public class StringOptionEnablePatch
 
         __instance.OnValueChanged = new Action<OptionBehaviour>(o => { });
         __instance.TitleText.text = option.GetName();
-        __instance.Value = __instance.oldValue = option.Selection;
+        if (option is RolePickOptionItem rolePick)
+        {
+            __instance.Value = __instance.oldValue = 0;
+            __instance.ValueText.text = rolePick.GetShortString();
+            return false;
+        }
+        __instance.Value = __instance.oldValue = option.GetSelection();
         __instance.ValueText.text = option.GetString();
+        if (option.IsText) __instance.ValueText.gameObject.SetActive(false);
 
         return false;
     }
@@ -703,7 +411,13 @@ public class StringOptionIncreasePatch
     {
         var option = CustomOption.Options.FirstOrDefault(option => option.OptionBehaviour == __instance);
         if (option == null) return true;
-        option.updateSelection(option.Selection + 1);
+        if (option is TextOptionItem) return false;
+        if (option is RolePickOptionItem rolePick)
+        {
+            if (rolePick.CanEditLocal()) RolePickPickerScreen.Open(rolePick);
+            return false;
+        }
+        option.updateSelection(option.GetSelection() + 1);
         return false;
     }
 }
@@ -715,7 +429,13 @@ public class StringOptionDecreasePatch
     {
         var option = CustomOption.Options.FirstOrDefault(option => option.OptionBehaviour == __instance);
         if (option == null) return true;
-        option.updateSelection(option.Selection - 1);
+        if (option is TextOptionItem) return false;
+        if (option is RolePickOptionItem rolePick)
+        {
+            if (rolePick.CanEditLocal()) RolePickPickerScreen.Open(rolePick);
+            return false;
+        }
+        option.updateSelection(option.GetSelection() - 1);
         return false;
     }
 }
@@ -723,21 +443,55 @@ public class StringOptionDecreasePatch
 [HarmonyPatch(typeof(StringOption), nameof(StringOption.FixedUpdate))]
 public class StringOptionFixedUpdate
 {
-    public static void Postfix(StringOption __instance)
+    public static bool Prefix(StringOption __instance)
     {
-        if (!IL2CPPChainloader.Instance.Plugins.TryGetValue("com.DigiWorm.LevelImposter", out var _)) return;
         var option = CustomOption.Options.FirstOrDefault(option => option.OptionBehaviour == __instance);
-        if (option == null) return;
-        if (GameOptionsManager.Instance.CurrentGameOptions.MapId == 6)
-            if (option.OptionBehaviour is not null and StringOption stringOption)
-            {
-                stringOption.ValueText.text = option.Selections[option.Selection].ToString();
-            }
-            else if (option.OptionBehaviour is not null and StringOption stringOptionToo)
-            {
-                stringOptionToo.oldValue = stringOptionToo.Value = option.Selection;
-                stringOptionToo.ValueText.text = option.Selections[option.Selection].ToString();
-            }
+        if (option == null) return true;
+        if (__instance.ValueText == null) return false;
+        __instance.Value = option.GetSelection();
+        __instance.oldValue = __instance.Value;
+        if (option is RolePickOptionItem rolePick)
+        {
+            __instance.Value = __instance.oldValue = 0;
+            __instance.ValueText.text = rolePick.GetShortString();
+        }
+        else if (GameOptionsManager.Instance.CurrentGameOptions.MapId == 6)
+        {
+            __instance.ValueText.text = option.GetRawDisplayText();
+        }
+        else
+        {
+            __instance.ValueText.text = option.GetString();
+        }
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnBecomeHost))]
+public static class CustomOptionHostMigrationPatch
+{
+    public static void Postfix() => OnHostMigratedToLocal();
+}
+
+[HarmonyPatch(typeof(InnerNet.InnerNetClient), nameof(InnerNet.InnerNetClient.HostGame))]
+public static class CustomOptionHostGameResetPatch
+{
+    public static void Prefix() => ResetFromTemporaryIfNeeded();
+}
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnDisconnected))]
+public static class CustomOptionDisconnectedResetPresetPatch
+{
+    public static void Postfix() => ResetFromTemporaryIfNeeded();
+}
+
+[HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.Close))]
+public static class CustomOptionsSaveOnMenuClosePatch
+{
+    public static void Postfix()
+    {
+        if (AmongUsClient.Instance?.AmHost == true) saveVanillaOptions();
+        SaveAll();
     }
 }
 
@@ -796,52 +550,108 @@ internal class GameOptionsMenuUpdatePatch
                     var parent = option.Parent;
                     option.OptionBehaviour.gameObject.SetActive(enabled);
 
-                    var opt = option.OptionBehaviour.transform.Find("Background").GetComponent<SpriteRenderer>();
-                    opt.size = new(5.0f, 0.45f);
+                    var bgTransform = option.OptionBehaviour.transform.Find("Background");
+                    var opt = bgTransform != null ? bgTransform.GetComponent<SpriteRenderer>() : null;
+                    if (opt != null) opt.size = new(5.0f, 0.45f);
+                    Transform titleTransform = option.OptionBehaviour.transform.Find("Title_TMP");
+                    if (titleTransform == null && option.OptionBehaviour is ToggleOption to)
+                        titleTransform = to.TitleText?.transform;
 
-                    while (parent != null && enabled)
+                    if (option.HideParentIndent)
+                    {
+                        while (parent != null)
+                        {
+                            if (!parent.IsEnbaled()) { enabled = false; break; }
+                            parent = parent.Parent;
+                        }
+                    }
+
+                    while (!option.HideParentIndent && !(option.Parent is TextOptionItem) && parent != null && enabled)
                     {
                         enabled = parent.IsEnbaled();
                         parent = parent.Parent;
 
-                        opt.color = new(0f, 1f, 0f);
-                        opt.size = new(4.8f, 0.45f);
-                        opt.transform.localPosition = new Vector3(0.11f, 0f);
-                        option.OptionBehaviour.transform.Find("Title_TMP").transform.localPosition = new Vector3(-1.08f, 0f);
-                        option.OptionBehaviour.transform.FindChild("Title_TMP").GetComponent<RectTransform>().sizeDelta = new Vector2(5.1f, 0.28f);
+                        if (opt != null)
+                        {
+                            opt.color = new(0f, 1f, 0f);
+                            opt.size = new(4.8f, 0.45f);
+                            opt.transform.localPosition = new Vector3(0.11f, 0f);
+                        }
+                        if (titleTransform != null)
+                        {
+                            titleTransform.localPosition = new Vector3(-1.08f, titleTransform.localPosition.y, titleTransform.localPosition.z);
+                            var rect = titleTransform.GetComponent<RectTransform>();
+                            if (rect != null) rect.sizeDelta = new Vector2(5.1f, 0.28f);
+                        }
 
                         if (option.Parent?.Parent != null)
                         {
-                            opt.color = new(0f, 0f, 1f);
-                            opt.size = new(4.6f, 0.45f);
-                            opt.transform.localPosition = new Vector3(0.24f, 0f);
-                            option.OptionBehaviour.transform.Find("Title_TMP").transform.localPosition = new Vector3(-0.88f, 0f);
-                            option.OptionBehaviour.transform.FindChild("Title_TMP").GetComponent<RectTransform>().sizeDelta = new Vector2(4.9f, 0.28f);
+                            if (opt != null)
+                            {
+                                opt.color = new(0f, 0f, 1f);
+                                opt.size = new(4.6f, 0.45f);
+                                opt.transform.localPosition = new Vector3(0.24f, 0f);
+                            }
+                            if (titleTransform != null)
+                            {
+                                titleTransform.localPosition = new Vector3(-0.88f, titleTransform.localPosition.y, titleTransform.localPosition.z);
+                                var rect = titleTransform.GetComponent<RectTransform>();
+                                if (rect != null) rect.sizeDelta = new Vector2(4.9f, 0.28f);
+                            }
 
                             if (option.Parent?.Parent?.Parent != null)
                             {
-                                opt.color = new(1f, 0f, 0f);
-                                opt.size = new(4.4f, 0.45f);
-                                opt.transform.localPosition = new Vector3(0.37f, 0f);
-                                option.OptionBehaviour.transform.Find("Title_TMP").transform.localPosition = new Vector3(-0.68f, 0f);
-                                option.OptionBehaviour.transform.FindChild("Title_TMP").GetComponent<RectTransform>().sizeDelta = new Vector2(4.7f, 0.28f);
+                                if (opt != null && option.OptionBehaviour is not ToggleOption)
+                                {
+                                    opt.color = new(1f, 0f, 0f);
+                                    opt.size = new(4.4f, 0.45f);
+                                    opt.transform.localPosition = new Vector3(0.37f, 0f);
+                                }
+                                if (titleTransform != null)
+                                {
+                                    titleTransform.localPosition = new Vector3(-0.68f, titleTransform.localPosition.y, titleTransform.localPosition.z);
+                                    var rect = titleTransform.GetComponent<RectTransform>();
+                                    if (rect != null) rect.sizeDelta = new Vector2(4.7f, 0.28f);
+                                }
                             }
                         }
                     }
 
                     if (option.IsText)
                     {
-                        opt.color = new(0, 0, 0);
-                        opt.transform.localPosition = new(100f, 100f, 100f);
+                        if (option.OptionBehaviour is StringOption textSo)
+                        {
+                            foreach (var sr in textSo.GetComponentsInChildren<SpriteRenderer>(true))
+                                if (sr != null) sr.enabled = false;
+                            foreach (var btn in textSo.GetComponentsInChildren<PassiveButton>(true))
+                                if (btn != null) btn.gameObject.SetActive(false);
+                            if (textSo.ValueText != null) textSo.ValueText.gameObject.SetActive(false);
+                            if (textSo.TitleText != null)
+                            {
+                                textSo.TitleText.gameObject.SetActive(true);
+                                textSo.TitleText.fontStyle = FontStyles.Bold;
+                                textSo.TitleText.alignment = TextAlignmentOptions.Left;
+                                textSo.TitleText.enableAutoSizing = false;
+                                textSo.TitleText.fontSize = 2.6f;
+                            }
+                            var titleGo = textSo.TitleText != null ? textSo.TitleText.transform : null;
+                            if (titleGo != null)
+                            {
+                                var tp = titleGo.localPosition;
+                                titleGo.localPosition = new Vector3(-1.08f, tp.y, tp.z);
+                                var rect = titleGo.GetComponent<RectTransform>();
+                                if (rect != null) rect.sizeDelta = new Vector2(5.8f, 0.37f);
+                            }
+                        }
                     }
 
                     option.OptionBehaviour.gameObject.SetActive(enabled);
                     if (enabled)
                     {
-                        offset -= option.IsHeader ? 0.7f : 0.5f;
+                        offset -= option.IsText ? 0.8f : (option.IsHeader ? 0.7f : 0.5f);
                         option.OptionBehaviour.transform.localPosition = new Vector3(
                             option.OptionBehaviour.transform.localPosition.x,
-                            offset,
+                            option.IsText ? offset + 0.12f : offset,
                             option.OptionBehaviour.transform.localPosition.z);
 
                         if (option.IsHeader)
@@ -1046,7 +856,6 @@ internal class GameOptionsDataPatch
         return hudString;
     }
 
-
     [HarmonyPatch(typeof(IGameOptionsExtensions), nameof(IGameOptionsExtensions.ToHudString))]
     private static void Postfix(ref string __result)
     {
@@ -1191,7 +1000,6 @@ public class HudManagerUpdate
         MinX, /*-5.3F*/
         OriginalY = 2.9F,
         MinY = 2.9F;
-
 
     public static Scroller Scroller;
     private static Vector3 LastPosition;

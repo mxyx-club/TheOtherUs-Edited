@@ -362,6 +362,10 @@
         "0": "During Gameplay",
         "13": "仅会议外"
     },
+    "exclusiveAssignment": {
+        "0": "Exclusive Role Group ",
+        "13": "互斥职业组 "
+    },
     "MeetingOptions": {
         "0": "Meeting Options",
         "13": "会议设置"
@@ -4188,6 +4192,30 @@
     "help.roles.detail.options": {
         "0": "Options",
         "13": "设定"
+    },
+    "rolePickNone": {
+        "0": "None",
+        "13": "未选择"
+    },
+    "rolePickSelectAll": {
+        "0": "Select All",
+        "13": "全选"
+    },
+    "rolePickClear": {
+        "0": "Clear",
+        "13": "清空"
+    },
+    "rolePickDone": {
+        "0": "Done",
+        "13": "完成"
+    },
+    "rolePickSelectedCount": {
+        "0": "Selected {0} / {1}",
+        "13": "已选 {0} / {1}"
+    },
+    "presetTemporary": {
+        "0": "Temporary",
+        "13": "临时"
     },
     "colorSalmon": {
         "0": "Salmon",

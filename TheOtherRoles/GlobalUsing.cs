@@ -11,7 +11,6 @@ global using InnerNet;
 global using MonoMod.Utils;
 global using Reactor.Networking.Extensions;
 global using Reactor.Utilities;
-global using Reactor.Utilities.Attributes;
 global using Reactor.Utilities.Extensions;
 global using System;
 global using System.Collections;
