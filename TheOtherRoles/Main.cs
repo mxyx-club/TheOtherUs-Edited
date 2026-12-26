@@ -7,7 +7,7 @@ using TheOtherRoles.Patches;
 
 namespace TheOtherRoles;
 
-[BepInAutoPlugin("TheOtherUs.Options.v3")]
+[BepInAutoPlugin("com.mxyx.theotherus")]
 [BepInDependency(SubmergedCompatibility.SUBMERGED_GUID, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInProcess("Among Us.exe")]
 [ReactorModFlags(ModFlags.RequireOnAllClients)]
