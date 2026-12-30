@@ -112,302 +112,54 @@ internal class RoleDraft
         if (CustomOptionHolder.sheriffSpawnRate.GetSelection() > 0)
             roleData.crewSettings.Add((byte)RoleId.Deputy, CustomOptionHolder.deputySpawnRate.GetSelection());
 
-        while (pickOrder.Count > 0)
+        while (pickOrder.Count > 0 && isRunning)
         {
+            UpdateBlockedRoleIds();
             picked = false;
             timer = 0;
             float maxTimer = CustomOptionHolder.draftModeTimeToChoose.GetFloat();
             string playerText = "";
-            while (timer < maxTimer || !picked)
-            {
-                if (pickOrder.Count == 0)
-                    break;
+            List<RoleInfo> availablePool = new();
 
-                // wait for pick
+            while (!picked && isRunning)
+            {
+                if (pickOrder.Count == 0) break;
+
                 timer += Time.deltaTime;
-                if (PlayerControl.LocalPlayer.PlayerId == pickOrder[0])
+                bool isMyTurn = PlayerControl.LocalPlayer.PlayerId == pickOrder[0];
+                if (isMyTurn)
                 {
                     if (!playedAlert)
                     {
                         playedAlert = true;
                         SoundManager.Instance.PlaySound(ShipStatus.Instance.SabotageSound, false, 1f, null);
                     }
-                    // Animate beginning of choice, by changing background color
-                    float min = 50 / 255f;
-                    float max = 200 / 255f;
-                    Color backGroundColor = new Color(min, min, min, 1);
-                    if (timer < 1)
-                    {
-                        if (timer < 0.5f)
-                        { // White flash                              
-                            float p = timer / 0.5f;
-                            float value = (float)Math.Pow(p, 2f) * max;
-                            backGroundColor = new Color(value, value, value, 1f);
-                        }
-                        else
-                        {
-                            float p = (1 - timer) / 0.5f;
-                            float value = ((float)Math.Pow(p, 2f) * max) + ((1 - (float)Math.Pow(p, 2f)) * min);
-                            backGroundColor = new Color(value, value, value, 1);
-                        }
 
-                    }
-                    HudManager.Instance.FullScreen.color = backGroundColor;
+                    HudManager.Instance.FullScreen.color = GetAlertFlashColor(timer);
                     GameObject.Find("BackgroundLayer")?.SetActive(false);
+                    playerText = Cs(timer % 1f > 0.5f ? Color.red : Color.yellow, "RoleDraft.You".Translate());
 
-                    // enable pick, wait for pick
-                    Color youColor = timer - (int)timer > 0.5 ? Color.red : Color.yellow;
-                    playerText = Cs(youColor, "RoleDraft.You".Translate());
-                    // Available Roles:
-                    List<RoleInfo> availableRoles = new();
-                    foreach (RoleInfo roleInfo in RoleInfo.allRoleInfos)
+                    if (buttons.Count == 0)
                     {
-                        // Handle role pairings that are blocked, e.g. Vampire Warlock, Cleaner Vulture etc.
-                        var blocked = blockedRolePairings.Any(group =>
-                            group.Contains(roleInfo.roleId) &&
-                            group.Any(rid => alreadyPicked.Contains((byte)rid) && rid != roleInfo.roleId)
-                            );
-
-                        if (blocked)
-                        {
-                            roleData.crewSettings.Remove((byte)roleInfo.roleId);
-                            roleData.impSettings.Remove((byte)roleInfo.roleId);
-                            roleData.neutralSettings.Remove((byte)roleInfo.roleId);
-                            roleData.killerNeutralSettings.Remove((byte)roleInfo.roleId);
-                            continue;
-                        }
-
-                        if (roleInfo.roleType is RoleType.Modifier or RoleType.Ghost or RoleType.Special) continue;
-                        int impostorCount = PlayerControl.AllPlayerControls.ToList().Count(x => x?.Data?.Role != null && x.Data.Role.IsImpostor);
-                        // Remove Impostor Roles
-                        if (PlayerControl.LocalPlayer.IsImpostor() && roleInfo.roleType != RoleType.Impostor) continue;
-                        if (!PlayerControl.LocalPlayer.IsImpostor() && roleInfo.roleType == RoleType.Impostor) continue;
-                        if (roleInfo.roleId == RoleId.Poucher && Poucher.spawnModifier) continue;
-                        if (roleInfo.roleId == RoleId.Professional && Professional.spawnModifier) continue;
-
-                        // 跳过概率为0的职业
-                        if (roleData.neutralSettings.ContainsKey((byte)roleInfo.roleId) && roleData.neutralSettings[(byte)roleInfo.roleId] == 0)
-                            continue;
-                        else if (roleData.killerNeutralSettings.ContainsKey((byte)roleInfo.roleId) && roleData.killerNeutralSettings[(byte)roleInfo.roleId] == 0)
-                            continue;
-                        else if (roleData.impSettings.ContainsKey((byte)roleInfo.roleId) && roleData.impSettings[(byte)roleInfo.roleId] == 0)
-                            continue;
-                        else if (roleData.crewSettings.ContainsKey((byte)roleInfo.roleId) && roleData.crewSettings[(byte)roleInfo.roleId] == 0)
-                            continue;
-
-                        bool isNeutral = roleData.neutralSettings.TryGetValue((byte)roleInfo.roleId, out var neutralRate);
-                        bool isKillerNeutral = roleData.killerNeutralSettings.TryGetValue((byte)roleInfo.roleId, out var killerNeutralRate);
-                        bool isCrewmate = roleData.crewSettings.TryGetValue((byte)roleInfo.roleId, out var crewRate);
-                        bool isImpostor = roleData.impSettings.TryGetValue((byte)roleInfo.roleId, out _);
-
-                        if (!isNeutral && !isKillerNeutral && !isCrewmate && !isImpostor) continue;
-
-                        // 排除不应该直接分配的职业
-                        if (roleInfo.roleId is RoleId.Sidekick or RoleId.Pavlovsdogs or RoleId.Pursuer) continue;
-                        if (roleInfo.roleId is RoleId.Crewmate or RoleId.Impostor or RoleId.Spy) continue;
-                        if (GuesserGM.Enabled && (roleInfo.roleId == RoleId.Vigilante)) continue;
-                        if (alreadyPicked.Contains((byte)roleInfo.roleId)) continue;
-
-                        int impsPicked = alreadyPicked.Count(x => RoleInfo.RoleInfoById[(RoleId)x].roleType == RoleType.Impostor);
-
-                        // Handle forcing of 100% roles for impostors
-                        if (PlayerControl.LocalPlayer.IsImpostor())
-                        {
-                            int impsMax = roleData.maxImpostorRoles;
-                            int impsLeft = pickOrder.Count(x => PlayerById(x)?.Data?.Role?.IsImpostor == true);
-                            int imps100 = roleData.impSettings.Count(x => x.Value == 10);
-                            imps100 = Math.Min(imps100, impsMax);
-                            int imps100Picked = alreadyPicked.Count(x => roleData.impSettings.GetValueSafe(x) == 10);
-                            if (impsLeft <= (imps100 - imps100Picked))
-                            {
-                                if (!roleData.impSettings.TryGetValue((byte)roleInfo.roleId, out var rate) || rate != 10)
-                                    continue;
-                            }
-                            else
-                            {
-                                if (impsPicked >= impsMax) continue;
-                            }
-                        }
-                        // Player is no impostor! Handle forcing of 100% roles for crew and neutral
-                        else
-                        {
-                            int neutralsMax = roleData.maxNeutralRoles;
-                            int killerNeutralsMax = roleData.maxKillerNeutralRoles;
-                            int crewmateMax = roleData.maxCrewmateRoles;
-
-                            int neutralsPicked = alreadyPicked.Count(roleData.neutralSettings.ContainsKey);
-                            int killerNeutralsPicked = alreadyPicked.Count(roleData.killerNeutralSettings.ContainsKey);
-                            int crewPicked = alreadyPicked.Count(roleData.crewSettings.ContainsKey);
-
-                            int neutrals100 = Math.Min(roleData.neutralSettings.Count(x => x.Value == 10), neutralsMax);
-                            int killerNeutrals100 = Math.Min(roleData.killerNeutralSettings.Count(x => x.Value == 10), killerNeutralsMax);
-                            int crew100 = Math.Min(roleData.crewSettings.Count(x => x.Value == 10), crewmateMax);
-
-                            int neutrals100Picked = alreadyPicked.Count(x => roleData.neutralSettings.TryGetValue(x, out var r) && r == 10);
-                            int killerNeutrals100Picked = alreadyPicked.Count(x => roleData.killerNeutralSettings.TryGetValue(x, out var r) && r == 10);
-                            int crew100Picked = alreadyPicked.Count(x => roleData.crewSettings.TryGetValue(x, out var r) && r == 10);
-
-                            if ((isNeutral && neutralsPicked >= neutralsMax) ||
-                                (isKillerNeutral && killerNeutralsPicked >= killerNeutralsMax) ||
-                                (isCrewmate && crewPicked >= crewmateMax))
-                            {
-                                continue;
-                            }
-
-                            if (isNeutral && roleData.neutralSettings.Count(x => x.Value == 10) > neutralsMax)
-                            {
-                                if ((neutrals100 - neutrals100Picked > 0) && (neutralRate != 10)) continue;
-                            }
-                            else if (isKillerNeutral && roleData.killerNeutralSettings.Count(x => x.Value == 10) > killerNeutralsMax)
-                            {
-                                if ((killerNeutrals100 - killerNeutrals100Picked > 0) && (killerNeutralRate != 10)) continue;
-                            }
-                            else if (isCrewmate && roleData.crewSettings.Count(x => x.Value == 10) > crewmateMax)
-                            {
-                                if ((crew100 - crew100Picked > 0) && (crewRate != 10)) continue;
-                            }
-
-                            if (isNeutral &&
-                                roleData.neutralSettings.Count(x => x.Value == 10 && !alreadyPicked.Contains(x.Key)) >=
-                                neutralsMax - alreadyPicked.Count(roleData.neutralSettings.ContainsKey))
-                            {
-                                if (neutralRate < 10) continue;
-                            }
-
-                            if (isKillerNeutral &&
-                                roleData.killerNeutralSettings.Count(x => x.Value == 10 && !alreadyPicked.Contains(x.Key)) >=
-                                killerNeutralsMax - alreadyPicked.Count(roleData.killerNeutralSettings.ContainsKey))
-                            {
-                                if (killerNeutralRate < 10) continue;
-                            }
-
-                            if (isCrewmate &&
-                                roleData.crewSettings.Count(x => x.Value == 10 && !alreadyPicked.Contains(x.Key)) >=
-                                crewmateMax - alreadyPicked.Count(roleData.crewSettings.ContainsKey))
-                            {
-                                if (crewRate < 10) continue;
-                            }
-                        }
-
-                        availableRoles.TryAdd(roleInfo);
-                    }
-
-                    // Fallback for if all roles are somehow removed. (This is only the case if there is a bug, hence print a warning
-                    if (availableRoles.Count == 0)
-                    {
-                        availableRoles.TryAdd(PlayerControl.LocalPlayer.IsImpostor()
-                            ? RoleInfo.impostor
-                            : RoleInfo.crewmate);
-                    }
-
-                    var originalAvailable = availableRoles.Shuffle().ToArray();
-
-                    // remove some roles, so that you can't always get the same roles:
-                    if (availableRoles.Count > CustomOptionHolder.draftModeAmountOfChoices.GetFloat())
-                    {
-                        int countToRemove = availableRoles.Count - (int)CustomOptionHolder.draftModeAmountOfChoices.GetFloat();
-                        while (countToRemove-- > 0)
-                        {
-                            var toRemove = availableRoles.Random();
-                            availableRoles.Remove(toRemove);
-                        }
+                        CreatePickButtons(__instance, GetAvailableRoles(roleData), out availablePool);
                     }
 
                     if (timer >= maxTimer)
-                    {
-                        sendPick((byte)originalAvailable.Random().roleId, SelectFlags.Random);
-                    }
-
-                    if (GameObject.Find("RoleButton") == null)
-                    {
-                        SoundEffectsManager.Play("timemasterShield");
-
-                        int totalButtons = availableRoles.Count + 1;
-                        int buttonsPerRow = 4;
-                        int lastRow = totalButtons / buttonsPerRow;
-                        int buttonsInLastRow = totalButtons % buttonsPerRow;
-
-                        for (var t = 0; t < totalButtons; t++)
-                        {
-                            float row = t / buttonsPerRow;
-                            float col = t % buttonsPerRow;
-                            if (buttonsInLastRow != 0 && row == lastRow)
-                            {
-                                col += (buttonsPerRow - buttonsInLastRow) / 2f;
-                            }
-
-                            // planned rows: maximum of 4, hence the following calculation for rows as well:
-                            row += (4 - lastRow - 1) / 2f;
-
-                            var pos = new Vector2(-8.4f + (col * 5.5f), -6.8f - (row * 5.33f));
-
-                            var renderer = UnityHelper.CreateObject<SpriteRenderer>("RoleButton", __instance.TeamTitle.transform, pos);
-                            renderer.transform.localScale = new Vector3(1.85f, 1.85f);
-                            renderer.gameObject.AddComponent<BoxCollider2D>().size = new Vector2(1.7f, 2.5f);
-
-                            GameObject textHolder = new GameObject("textHolder");
-                            var text = textHolder.AddComponent<TextMeshPro>();
-                            text.horizontalAlignment = HorizontalAlignmentOptions.Center;
-                            text.fontSize = 3.5f;
-                            text.fontStyle = FontStyles.Bold;
-                            text.outlineWidth = 0.1f;
-                            text.outlineColor = Color.black;
-                            textHolder.layer = renderer.gameObject.layer;
-                            textHolder.transform.SetParent(renderer.transform, false);
-
-                            if (t == availableRoles.Count)
-                            {
-                                renderer.sprite = RandomPick;
-                                text.text = GetString("RoleDraft.Random");
-                                text.color = Color.green;
-                                textHolder.transform.localPosition = new Vector3(0, text.text.Contains('\n') ? -1.975f : -3.16f, -1);
-
-                                var button = renderer.gameObject.SetUpButton();
-                                button.OnClick.AddListener(() =>
-                                {
-                                    sendPick((byte)originalAvailable.Random().roleId, SelectFlags.Random);
-                                });
-
-                            }
-                            else
-                            {
-                                var roleInfo = availableRoles[t];
-                                renderer.sprite = roleInfo.roleType switch
-                                {
-                                    RoleType.Crewmate => CrewmatePick,
-                                    RoleType.Impostor => ImpostorPick,
-                                    RoleType.Neutral => NeutralPick,
-                                    _ => RandomPick,
-                                };
-
-                                text.text = roleInfo.Name.Replace(" ", "\n");
-                                text.color = roleInfo.color;
-                                textHolder.transform.localPosition = new Vector3(0, text.text.Contains('\n') ? -1.975f : -3.16f, -1);
-
-                                var button = renderer.gameObject.SetUpButton();
-                                button.OnClick.AddListener(() =>
-                                {
-                                    sendPick((byte)roleInfo.roleId);
-                                });
-                            }
-                            buttons.Add(renderer);
-                        }
-                    }
+                        sendPick((byte)availablePool.Random().roleId, SelectFlags.Random);
                 }
                 else
                 {
+                    destroyPickButtons();
+                    HudManager.Instance.FullScreen.color = Color.black;
                     int currentPick = Mathf.Clamp(initialPickCount - pickOrder.Count + 1, 1, Mathf.Max(1, initialPickCount));
                     playerText = string.Format(GetString("RoleDraft.PlayerText"), currentPick);
-                    HudManager.Instance.FullScreen.color = Color.black;
                 }
 
                 __instance.TeamTitle.text = string.Format(GetString("RoleDraft.TeamTitle1"), playerText);
                 int waitMore = pickOrder.IndexOf(PlayerControl.LocalPlayer.PlayerId);
 
                 if (waitMore > 0)
-                {
                     __instance.TeamTitle.text += string.Format(GetString("RoleDraft.TeamTitle2"), waitMore);
-                }
 
                 __instance.TeamTitle.text += string.Format(GetString("RoleDraft.TeamTitle3"), (int)(maxTimer + 1 - timer));
 
@@ -425,6 +177,9 @@ internal class RoleDraft
 
                 yield return null;
             }
+
+            if (!isRunning) break;
+            destroyPickButtons();
         }
 
         HudManager.Instance.FullScreen.color = Color.black;
@@ -432,28 +187,182 @@ internal class RoleDraft
         GameObject.Find("BackgroundLayer")?.SetActive(true);
         if (AmongUsClient.Instance.AmHost)
         {
-            assignRoleTargets(null); // Assign targets for Lawyer & Prosecutor
+            assignRoleTargets(null);
             if (GuesserGM.Enabled) assignGuesserGamemode();
-            assignModifiers(); // Assign modifier
+            assignModifiers();
         }
 
         float myTimer = 0f;
         while (myTimer < 3f)
         {
             myTimer += Time.deltaTime;
-            Color c = new Color(0, 0, 0, myTimer / 3.0f);
-            __instance.FrontMost.color = c;
+            __instance.FrontMost.color = new Color(0, 0, 0, myTimer / 3.0f);
             yield return null;
         }
 
-        // SoundEffectsManager.stop("draft"); 
         isRunning = false;
         yield break;
+    }
+    private static readonly HashSet<RoleId> blockedRoleIds = new();
+
+    private static void UpdateBlockedRoleIds()
+    {
+        blockedRoleIds.Clear();
+        foreach (var group in blockedRolePairings)
+        {
+            if (!group.Any(rid => alreadyPicked.Contains((byte)rid))) continue;
+            foreach (var rid in group)
+            {
+                if (!alreadyPicked.Contains((byte)rid)) blockedRoleIds.Add(rid);
+            }
+        }
+    }
+
+    private static int CountRemainingFullRate(Dictionary<byte, int> settings)
+        => settings.Count(kv => kv.Value == 10 && !alreadyPicked.Contains(kv.Key) && !blockedRoleIds.Contains((RoleId)kv.Key));
+
+    private static Color GetAlertFlashColor(float time)
+    {
+        const float min = 50 / 255f, max = 200 / 255f;
+        if (time >= 1f) return new Color(min, min, min, 1f);
+        float p = time < 0.5f ? time / 0.5f : (1f - time) / 0.5f;
+        float value = p * p * (max - min) + min;
+        return new Color(value, value, value, 1f);
+    }
+
+    // 获取当前玩家可选择的职业列表
+    private static List<RoleInfo> GetAvailableRoles(RoleAssignmentData roleData)
+    {
+        var local = PlayerControl.LocalPlayer;
+        bool isImpostor = local.IsImpostor();
+        var result = new List<RoleInfo>();
+
+        foreach (var info in RoleInfo.allRoleInfos)
+        {
+            if (info.roleType is not (RoleType.Impostor or RoleType.Neutral or RoleType.Crewmate)) continue;
+            if (isImpostor != (info.roleType == RoleType.Impostor)) continue;
+            if (info.roleId is RoleId.Poucher && Poucher.spawnModifier) continue;
+            if (info.roleId is RoleId.Professional && Professional.spawnModifier) continue;
+            if (alreadyPicked.Contains((byte)info.roleId) || blockedRoleIds.Contains(info.roleId)) continue;
+
+            bool inNeutral = roleData.neutralSettings.TryGetValue((byte)info.roleId, out int neutralRate);
+            bool inKillerNeutral = roleData.killerNeutralSettings.TryGetValue((byte)info.roleId, out int killerNeutralRate);
+            bool inCrewmate = roleData.crewSettings.TryGetValue((byte)info.roleId, out int crewRate);
+            bool inImpostor = roleData.impSettings.TryGetValue((byte)info.roleId, out int impostorRate);
+            if (!inNeutral && !inKillerNeutral && !inCrewmate && !inImpostor) continue;
+
+            if (info.roleId is RoleId.Sidekick or RoleId.Pavlovsdogs or RoleId.Pursuer) continue;
+            if (info.roleId is RoleId.Crewmate or RoleId.Impostor or RoleId.Spy) continue;
+            if (GuesserGM.Enabled && info.roleId == RoleId.Vigilante) continue;
+
+            if (isImpostor)
+            {
+                int impsLeft = pickOrder.Count(x => PlayerById(x)?.Data?.Role?.IsImpostor == true);
+                int impsPicked = alreadyPicked.Count(x => RoleInfo.RoleInfoById[(RoleId)x].roleType == RoleType.Impostor);
+                bool mustFullRate = impsLeft <= CountRemainingFullRate(roleData.impSettings);
+                if (mustFullRate ? impostorRate != 10 : impsPicked >= roleData.maxImpostorRoles) continue;
+            }
+            else
+            {
+                int neutralsLeft = roleData.maxNeutralRoles - alreadyPicked.Count(roleData.neutralSettings.ContainsKey);
+                int killersLeft = roleData.maxKillerNeutralRoles - alreadyPicked.Count(roleData.killerNeutralSettings.ContainsKey);
+                int crewLeft = roleData.maxCrewmateRoles - alreadyPicked.Count(roleData.crewSettings.ContainsKey);
+
+                if (inNeutral && (neutralsLeft <= 0 || (neutralsLeft <= CountRemainingFullRate(roleData.neutralSettings) && neutralRate < 10))) continue;
+                if (inKillerNeutral && (killersLeft <= 0 || (killersLeft <= CountRemainingFullRate(roleData.killerNeutralSettings) && killerNeutralRate < 10))) continue;
+                if (inCrewmate && (crewLeft <= 0 || (crewLeft <= CountRemainingFullRate(roleData.crewSettings) && crewRate < 10))) continue;
+            }
+
+            result.Add(info);
+        }
+
+        if (result.Count == 0) result.Add(isImpostor ? RoleInfo.impostor : RoleInfo.crewmate);
+        return result;
+    }
+
+
+    private static void CreatePickButtons(IntroCutscene __instance, List<RoleInfo> pool, out List<RoleInfo> randomPool)
+    {
+        var fullPool = pool.Shuffle().ToList();
+        randomPool = fullPool;
+        var shown = fullPool.Take((int)CustomOptionHolder.draftModeAmountOfChoices.GetFloat()).ToList();
+
+        SoundEffectsManager.Play("timemasterShield");
+        int totalButtons = shown.Count + 1;
+        const int buttonsPerRow = 4;
+        int lastRow = totalButtons / buttonsPerRow;
+        int buttonsInLastRow = totalButtons % buttonsPerRow;
+
+        for (int t = 0; t < totalButtons; t++)
+        {
+            float row = t / buttonsPerRow;
+            float col = t % buttonsPerRow;
+            if (buttonsInLastRow != 0 && row == lastRow) col += (buttonsPerRow - buttonsInLastRow) / 2f;
+            row += (4 - lastRow - 1) / 2f;
+
+            var pos = new Vector2(-8.4f + col * 5.5f, -6.8f - row * 5.33f);
+            var renderer = UnityHelper.CreateObject<SpriteRenderer>("RoleButton", __instance.TeamTitle.transform, pos);
+            renderer.transform.localScale = new Vector3(1.85f, 1.85f);
+            renderer.gameObject.AddComponent<BoxCollider2D>().size = new Vector2(1.7f, 2.5f);
+
+            var textHolder = new GameObject("textHolder");
+            var text = textHolder.AddComponent<TextMeshPro>();
+            text.horizontalAlignment = HorizontalAlignmentOptions.Center;
+            text.fontSize = 3.5f;
+            text.fontStyle = FontStyles.Bold;
+            text.outlineWidth = 0.1f;
+            text.outlineColor = Color.black;
+            textHolder.layer = renderer.gameObject.layer;
+            textHolder.transform.SetParent(renderer.transform, false);
+
+            if (t == shown.Count)
+            {
+                renderer.sprite = RandomPick;
+                text.text = GetString("RoleDraft.Random");
+                text.color = Color.green;
+            }
+            else
+            {
+                var info = shown[t];
+                renderer.sprite = info.roleType switch
+                {
+                    RoleType.Crewmate => CrewmatePick,
+                    RoleType.Impostor => ImpostorPick,
+                    RoleType.Neutral => NeutralPick,
+                    _ => RandomPick,
+                };
+                text.text = info.Name.Replace(" ", "\n");
+                text.color = info.color;
+            }
+
+            textHolder.transform.localPosition = new Vector3(0, text.text.Contains('\n') ? -1.975f : -3.16f, -1);
+            var button = renderer.gameObject.SetUpButton();
+            if (t == shown.Count)
+            {
+                button.OnClick.AddListener(() => sendPick((byte)fullPool.Random().roleId, SelectFlags.Random));
+            }
+            else
+            {
+                var info = shown[t];
+                button.OnClick.AddListener(() => sendPick((byte)info.roleId));
+            }
+
+            buttons.Add(renderer);
+        }
     }
 
     public static void receivePick(byte playerId, byte roleId, byte flag = 0)
     {
         if (!isEnabled || !pickOrder.Contains(playerId)) return;
+
+        UpdateBlockedRoleIds();
+        var picker = PlayerById(playerId);
+        bool isPickerImpostor = picker?.Data?.Role?.IsImpostor == true;
+        bool valid = RoleInfo.RoleInfoById.TryGetValue((RoleId)roleId, out var pickedInfo)
+                     && (pickedInfo.roleType == RoleType.Impostor) == isPickerImpostor
+                     && !alreadyPicked.Contains(roleId)
+                     && !blockedRoleIds.Contains((RoleId)roleId);
+        if (!valid) roleId = isPickerImpostor ? (byte)RoleId.Impostor : (byte)RoleId.Crewmate;
 
         pickOrder.Remove(playerId);
         timer = 0;
@@ -470,7 +379,6 @@ internal class RoleDraft
 
         var isRandom = flag > 0;
         var reasons = ((SelectFlags)flag).ToString();
-
 
         try
         {
@@ -511,7 +419,7 @@ internal class RoleDraft
         }
     }
 
-    public static void sendPick(byte RoleId, SelectFlags flag = SelectFlags.Normal)
+    public static void sendPick(byte roleId, SelectFlags flag = SelectFlags.Normal)
     {
         if (PlayerControl.LocalPlayer == null) return;
         var localId = PlayerControl.LocalPlayer.PlayerId;
@@ -521,10 +429,10 @@ internal class RoleDraft
         SoundEffectsManager.Stop("timeMasterShield");
         var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.DraftModePick);
         writer.Write(localId);
-        writer.Write(RoleId);
+        writer.Write(roleId);
         writer.Write((byte)flag);
         writer.EndRPC();
-        receivePick(localId, RoleId, (byte)flag);
+        receivePick(localId, roleId, (byte)flag);
     }
 
     private static void destroyPickButtons()
@@ -563,18 +471,23 @@ internal class RoleDraft
         initialPickCount = pickOrder.Count;
     }
 
-    [OnGameStart]
+    [OnGameStart, OnGameEnd]
     public static void Clear()
     {
-
         isRunning = false;
+        picked = true;
         pickOrder.Clear();
         alreadyPicked = new();
         playerRoles = new();
         initialPickCount = 0;
-        buttons = new();
+        destroyPickButtons();
+        blockedRoleIds.Clear();
+        if (feedText != null)
+        {
+            UObject.Destroy(feedText.gameObject);
+            feedText = null;
+        }
         _pickTable.ClearRows();
-
     }
 
     private class PatchedEnumerator() : IEnumerable
