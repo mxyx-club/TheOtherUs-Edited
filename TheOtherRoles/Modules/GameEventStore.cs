@@ -38,16 +38,18 @@ public partial class GameDataManager
         if (!Instance._isInitialized) return;
 
         var extraArray = extra?.Length > 0 ? extra : null;
-        var now = Time.time;
 
-        if (Instance.EventLog.Count > 0)
+        var now = (float)(DateTime.UtcNow - Instance.StartTime).TotalSeconds;
+
+        const float DedupWindow = 0.5f;
+        for (int i = Instance.EventLog.Count - 1; i >= 0; i--)
         {
-            var last = Instance.EventLog[^1];
-            if (last.EventType == eventType
-                && last.SourcePlayerId == sourcePlayerId
-                && last.TargetPlayerId == targetPlayerId
-                && ExtrasEqual(last.Extra, extraArray)
-                && now - last.GameTime < 2f)
+            var prev = Instance.EventLog[i];
+            if (now - prev.GameTime > DedupWindow) break;
+            if (prev.EventType == eventType
+                && prev.SourcePlayerId == sourcePlayerId
+                && prev.TargetPlayerId == targetPlayerId
+                && ExtrasEqual(prev.Extra, extraArray))
             {
                 return;
             }

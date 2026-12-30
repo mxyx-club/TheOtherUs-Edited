@@ -63,13 +63,15 @@ public static class Bomber
 
             ActiveBomb.HasBombPlayer = target;
             ActiveBomb.TimeLeft += 0.5f;
-            GameDataManager.RecordEvent("giveBomb", player?.PlayerId, target?.PlayerId);
+            if (AmongUsClient.Instance.AmHost)
+                GameDataManager.RpcRecordEvent("giveBomb", player?.PlayerId, target?.PlayerId);
         }
         else
         {
             ActiveBomb?.Destroy();
             ActiveBomb = new Bomb(target, bombDelay, bombTimer);
-            GameDataManager.RecordEvent("giveBomb", player?.PlayerId, target?.PlayerId);
+            if (AmongUsClient.Instance.AmHost)
+                GameDataManager.RpcRecordEvent("giveBomb", player?.PlayerId, target?.PlayerId);
         }
     }
 

@@ -127,7 +127,8 @@ public class PlayerData
         // second call as an update to the same death instead of another kill.
         // ClearDeathReason resets DeathReason on revive, so a later death still
         // appends a new history entry.
-        if (data.DeathReason == CustomDeathReason.Null || data.DeathHistory.Count == 0)
+        var isNewDeath = data.DeathReason == CustomDeathReason.Null || data.DeathHistory.Count == 0;
+        if (isNewDeath)
             data.DeathHistory.Add(record);
         else
             data.DeathHistory[^1] = record;
@@ -135,6 +136,30 @@ public class PlayerData
         data.DeathReason = deathReason;
         data.DeathTimer = timestamp;
         data.KilledBy = killer;
+
+        if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
+        {
+            var killerId = killer == null || killer == player ? (byte?)null : killer.PlayerId;
+            if (isNewDeath)
+            {
+                GameDataManager.RecordEvent("PlayerDied", player.PlayerId, killerId);
+            }
+            else if (killerId.HasValue && (DateTime.UtcNow - data.DeathHistory[^1].Timestamp).TotalSeconds < 2)
+            {
+                // Second SetDeathReason right after the first refines the same death's killer
+                // instead of appending a duplicate PlayerDied.
+                var eventLog = GameDataManager.Instance.EventLog;
+                for (var i = eventLog.Count - 1; i >= 0; i--)
+                {
+                    var ev = eventLog[i];
+                    if (ev.EventType == "PlayerDied" && ev.SourcePlayerId == player.PlayerId)
+                    {
+                        ev.TargetPlayerId = killerId;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     public static void ClearDeathReason(PlayerControl player)

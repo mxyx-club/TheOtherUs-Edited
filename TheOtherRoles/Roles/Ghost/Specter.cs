@@ -39,6 +39,7 @@ public class Specter
         if (role.roleId == RoleId.Avenger) role = RoleInfo.jester;
         RPCProcedure.erasePlayerRoles(local.PlayerId);
         revived = true;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("SpecterTakeRole", local.PlayerId, targetId);
 
         DeadBody[] array = UObject.FindObjectsOfType<DeadBody>();
         for (var i = 0; i < array.Length; i++)

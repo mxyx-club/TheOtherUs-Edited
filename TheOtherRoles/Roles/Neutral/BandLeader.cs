@@ -32,6 +32,7 @@ public class BandLeader
         {
             Formed = true;
             WinCondition = (WinnerFlags)winner;
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("BandLeaderFormed", Player?.PlayerId, null, winner);
             Message($"Band Leader Formed {(WinnerFlags)winner}");
 
             if (Members.Any(x => x.PlayerId == PlayerControl.LocalPlayer.PlayerId) || Player.AmOwner)
@@ -71,6 +72,8 @@ public class BandLeader
         HudManagerStartPatch.bandLeaderKeyboardistButton.Timer = HudManagerStartPatch.bandLeaderKeyboardistButton.MaxTimer = createCoolDown;
         HudManagerStartPatch.bandLeaderBassistButton.Timer = HudManagerStartPatch.bandLeaderBassistButton.MaxTimer = createCoolDown;
         HudManagerStartPatch.bandLeaderDrummerButton.Timer = HudManagerStartPatch.bandLeaderDrummerButton.MaxTimer = createCoolDown;
+        if (role is 1 or 2 or 3 && AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent(playerId == byte.MaxValue ? "BandMemberKicked" : "BandMemberRecruited", Player?.PlayerId, playerId == byte.MaxValue ? null : playerId, role);
     }
 
     public static void ClearAndReload()

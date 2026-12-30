@@ -38,6 +38,8 @@ public class Witness
     {
         var target = PlayerById(targetId);
         killerTarget = target;
+        if (AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("WitnessAccuse", Player?.PlayerId, targetId == byte.MaxValue ? (byte?)null : targetId, killerTarget?.PlayerId);
     }
 
     public static PlayerControl DetermineKillerTarget(PlayerControl target)

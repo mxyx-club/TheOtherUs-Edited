@@ -262,8 +262,8 @@ internal class PlayerControlRevivePatch
 
         RPCProcedure.clearGhostRoles(__instance.PlayerId);
 
-        GameDataManager.RecordEvent("Revive", __instance?.PlayerId);
         PlayerData.ClearDeathReason(__instance);
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("Revive", __instance?.PlayerId);
     }
 }
 
@@ -287,7 +287,7 @@ internal class CmdReportDeadPatch
     private static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] GameData.PlayerInfo target)
     {
         Message($"报告玩家 {__instance.Data.PlayerName} 被报告尸体 {target?.PlayerName ?? "null"}", "CmdReportDeadBody");
-        GameDataManager.RecordEvent("ReportDeadBody", __instance?.PlayerId, target?.PlayerId);
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("ReportDeadBody", __instance?.PlayerId, target?.PlayerId);
 
         // Medic or Detective report
         var isMedicReport = Medic.medic != null && Medic.medic == PlayerControl.LocalPlayer &&
@@ -962,6 +962,7 @@ public static class DisconnectPatch
     public static void DisconnectPostfix(PlayerControl player, DisconnectReasons reason)
     {
         Message($"玩家 {player?.Data?.PlayerName ?? "null"} 断开连接 {reason}", "HandleDisconnect");
+        if (InGame && AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("Disconnect", player?.PlayerId);
 
         if (InGame)
         {

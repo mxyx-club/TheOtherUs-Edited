@@ -128,7 +128,8 @@ public static class Mayor
                 if (__instance.state is MeetingHud.VoteStates.Results or MeetingHud.VoteStates.Discussion or MeetingHud.VoteStates.Voted) return;
                 if (mayor.IsDead()) return;
                 var max = Mathf.Min((int)MyVotes, VoteLimit);
-                CurrentVote = Mathf.Clamp(CurrentVote + (increment ? 1 : -1), 0, max);
+                var nextVote = Mathf.Clamp(CurrentVote + (increment ? 1 : -1), 0, max);
+                RPCProcedure.MayorSetVoteCount(nextVote, MyVotes);
                 countText.text = $"{CurrentVote}/{(int)MyVotes}";
 
                 var writer = StartRPC(CustomRPC.MayorSetVoteCount);

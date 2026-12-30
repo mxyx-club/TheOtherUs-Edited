@@ -96,6 +96,11 @@ public static class ChatControllerPatch
     {
         private static bool Prefix(ChatController __instance)
         {
+            if (MeetingHudPatch.IsLocalPlayerBlackmailed())
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             var text = __instance.freeChatField.textArea.text;
             var handled = false;
             if (text.Length > 1 && text[0] == '/' && text[1] == '/')

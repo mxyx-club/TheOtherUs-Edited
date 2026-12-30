@@ -471,7 +471,6 @@ internal class RoleDraft
         var isRandom = flag > 0;
         var reasons = ((SelectFlags)flag).ToString();
 
-        GameDataManager.RecordEvent("DraftModePick", playerId, null, (RoleId)roleId, (SelectFlags)flag);
 
         try
         {

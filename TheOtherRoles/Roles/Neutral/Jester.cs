@@ -20,12 +20,14 @@ public static class Jester
 
     public static void DragBody(PlayerControl player, byte targetId)
     {
+        if (player == null) return;
         if (targetId == byte.MaxValue)
         {
             dragedBodys.Remove(player.PlayerId);
             return;
         }
         dragedBodys[player.PlayerId] = GetDeadBody(targetId);
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("JesterDragBody", player.PlayerId, targetId);
     }
 
     public static void clearAndReload()

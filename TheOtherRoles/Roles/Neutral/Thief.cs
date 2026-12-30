@@ -115,6 +115,7 @@ public static class Thief
 
         // SetRole
         RPCProcedure.setRole(thief.PlayerId, (byte)role.roleId);
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("ThiefStealRole", thief.PlayerId, targetId);
 
         if (thief == PlayerControl.LocalPlayer) CustomButton.ResetAllCooldowns();
         clearAndReload();

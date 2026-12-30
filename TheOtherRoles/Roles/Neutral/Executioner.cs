@@ -25,21 +25,15 @@ public static class Executioner
         var target = Executioner.target;
         if (player.IsAlive() && target.IsDead())
         {
-            switch (onTargetDead)
+            var newRole = onTargetDead switch
             {
-                case OnTargetDead.Pursuer:
-                    RPCProcedure.setRole(player.PlayerId, (byte)RoleId.Pursuer);
-                    break;
-                case OnTargetDead.Jester:
-                    RPCProcedure.setRole(player.PlayerId, (byte)RoleId.Jester);
-                    break;
-                case OnTargetDead.Amnisiac:
-                    RPCProcedure.setRole(player.PlayerId, (byte)RoleId.Amnisiac);
-                    break;
-                case OnTargetDead.Crewmate:
-                    RPCProcedure.setRole(player.PlayerId, (byte)RoleId.Crewmate);
-                    break;
-            }
+                OnTargetDead.Pursuer => RoleId.Pursuer,
+                OnTargetDead.Jester => RoleId.Jester,
+                OnTargetDead.Amnisiac => RoleId.Amnisiac,
+                _ => RoleId.Crewmate,
+            };
+            RPCProcedure.setRole(player.PlayerId, (byte)newRole);
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("ExecutionerPromote", player.PlayerId, null, (int)newRole);
             clearAndReload();
         }
     }

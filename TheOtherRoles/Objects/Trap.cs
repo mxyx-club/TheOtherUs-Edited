@@ -76,6 +76,7 @@ public class Trap : NetworkCustomObject
         }
 
         t.usedCount++;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("TrapTriggered", t.Owner?.PlayerId, targetId, t.usedCount);
         if (targetId == PlayerControl.LocalPlayer.PlayerId || targetId == Trapper.trapper?.PlayerId)
         {
             SoundEffectsManager.Play("trapperTrap");

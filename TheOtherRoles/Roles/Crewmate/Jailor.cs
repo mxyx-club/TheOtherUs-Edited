@@ -89,7 +89,8 @@ public class Jailor
 
     public static void ExiledJailed(PlayerControl player, PlayerControl target)
     {
-        if (player.IsDead()) return;
+        if (player == null || target == null || player.IsDead()) return;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("JailorExiled", player.PlayerId, target.PlayerId);
 
         if (Guesser.guesserUI != null) Guesser.guesserUIExitButton.OnClick.Invoke();
 
@@ -194,6 +195,8 @@ public class Jailor
     public static void JailPlayer(PlayerControl player, PlayerControl target)
     {
         Jailed = target;
+        if (target != null && AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("JailPlayer", player?.PlayerId, target.PlayerId);
     }
 
     public static void JailorSendMessage(PlayerControl player, string message)

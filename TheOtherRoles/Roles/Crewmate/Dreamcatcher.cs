@@ -32,6 +32,7 @@ public class Dreamcatcher
 
     public static void SetDreamer(PlayerControl playerControl, bool killed)
     {
+        if (Player == null) return;
         if (killed)
         {
             LastDreamed = null;
@@ -39,5 +40,6 @@ public class Dreamcatcher
         }
         LastDreamed = Dreamed;
         Dreamed = playerControl;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("DreamcatcherDream", Player.PlayerId, playerControl?.PlayerId, killed);
     }
 }

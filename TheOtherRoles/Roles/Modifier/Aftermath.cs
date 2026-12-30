@@ -71,26 +71,7 @@ public class Aftermath
         else if (Butcher.butcher == killer)
         {
             if (Butcher.dissectedId == byte.MaxValue) return;
-            var list = new List<Vector3>();
-            list.AddRange(MapData.MapSpawnPosition(false));
-            list.AddRange(MapData.FindVentSpawnPositions(false));
-            list.Shuffle();
-
-            for (var i = 0; i < Butcher.dissectedBodyCount; i++)
-            {
-                var pos = list.RandomTake();
-                var writer = StartRPC(CustomRPC.CreateDeadBody);
-                writer.Write(Butcher.dissectedId);
-                writer.Write(pos);
-                writer.Write(i);
-                writer.EndRPC();
-                CreateDeadBody(Butcher.dissectedId, pos, i);
-                list.Remove(pos);
-            }
-
-            Butcher.dissectedId = byte.MaxValue;
-            Butcher.canDissection = false;
-            SoundEffectsManager.Play("cleanerClean");
+            Butcher.DissectionBody(Butcher.dissectedId);
         }
         else if (Witch.witch == killer)
         {
@@ -115,12 +96,12 @@ public class Aftermath
             Buffer.BlockCopy(BitConverter.GetBytes(pos.x), 0, buff, 0 * sizeof(float), sizeof(float));
             Buffer.BlockCopy(BitConverter.GetBytes(pos.y), 0, buff, 1 * sizeof(float), sizeof(float));
             var id = getAvailableId();
-            writer.Write(id);
             writer.Write(killer.PlayerId);
+            writer.Write(id);
             writer.WriteBytesAndSize(buff);
             writer.Write(0.01f);
             writer.EndRPC();
-            Mine(id, buff, 0.01f);
+            Mine(killer.PlayerId, id, buff, 0.01f);
             minerMineButton.Timer = minerMineButton.MaxTimer;
         }
         else if (Yoyo.yoyo == killer)

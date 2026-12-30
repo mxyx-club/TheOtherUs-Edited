@@ -1,4 +1,5 @@
 using PowerTools;
+using TheOtherRoles.Attributes;
 using static TheOtherRoles.Options.ModOption;
 
 namespace TheOtherRoles.Patches;
@@ -111,9 +112,26 @@ public static class JesterEnterVent
 [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.UpdateSystem), [typeof(SystemTypes), typeof(PlayerControl), typeof(byte)])]
 internal class UpdateSystemPatch
 {
+    private static bool wasSabotageActive;
+
+    [OnGameStart, OnGameEnd]
+    public static void ResetSabotageTracking() => wasSabotageActive = false;
+
     public static bool Prefix(ShipStatus __instance)
     {
         return !disableSabotage;
+    }
+
+    public static void Postfix(ShipStatus __instance, PlayerControl player)
+    {
+        if (disableSabotage || AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
+        bool isActive;
+        try { isActive = __instance.Systems[SystemTypes.Sabotage].CastFast<SabotageSystemType>().AnyActive; }
+        catch { isActive = false; }
+
+        if (isActive && !wasSabotageActive)
+            GameDataManager.RecordEvent("SabotageStart", player?.PlayerId);
+        wasSabotageActive = isActive;
     }
 }
 

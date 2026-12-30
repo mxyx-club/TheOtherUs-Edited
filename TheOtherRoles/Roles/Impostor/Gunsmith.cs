@@ -11,6 +11,12 @@ public class Gunsmith
 
     public static int remainingChange;
 
+    public static void SyncGunsmithChange(int remaining)
+    {
+        remainingChange = remaining;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("GunsmithChange", Player?.PlayerId, null, remainingChange);
+    }
+
     public static Sprite AddButton = new ResourceSprite("GunsmithAddButton.png");
     public static Sprite GetButton = new ResourceSprite("GunsmithGetButton.png");
 

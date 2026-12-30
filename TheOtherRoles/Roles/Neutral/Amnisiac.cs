@@ -37,6 +37,7 @@ public class Amnisiac
         RPCProcedure.ResetRole(role.roleId, target, resetRole);
         if (role.roleId == RoleId.Avenger) role = RoleInfo.jester;
         RPCProcedure.setRole(local.PlayerId, (byte)role.roleId);
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("AmnisiacTakeRole", playerId, targetId);
 
 
         if (PlayerControl.LocalPlayer == Arsonist.arsonist)

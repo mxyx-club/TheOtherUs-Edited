@@ -144,7 +144,7 @@ internal class MeetingHudPatch
                 return;
             }
 
-            Mayor.Revealed = true;
+            RPCProcedure.MayorRevealed();
             var writer = StartRPC(CustomRPC.MayorRevealed);
             writer.EndRPC();
             UObject.Destroy(MeetingExtraButton);
@@ -153,7 +153,7 @@ internal class MeetingHudPatch
 
         if (Mayor.Mode == Mayor.MayorMode.Regular)
         {
-            Mayor.MultiVote = !Mayor.MultiVote;
+            RPCProcedure.MayorMultiVote(!Mayor.MultiVote);
 
             MessageWriter writer = StartRPC(CustomRPC.MayorMultiVote);
             writer.Write(Mayor.MultiVote);
@@ -443,6 +443,20 @@ internal class MeetingHudPatch
 
             return true;
         }
+        private static float GetPlayerVoteWeight(byte voterId)
+        {
+            float weight = 1f;
+            if (Prosecutor.prosecutor.IsAlive() && Prosecutor.prosecutor.PlayerId == voterId)
+                weight = Prosecutor.ProsecuteThisMeeting ? 15f : 1f;
+            if (Mayor.mayor.IsAlive() && Mayor.mayor.PlayerId == voterId)
+                weight = Mayor.GetVotes();
+            if (Tiebreaker.tiebreaker.IsAlive() && Tiebreaker.tiebreaker.PlayerId == voterId)
+                weight += 0.5f;
+            if (Prosecutor.prosecutor.IsAlive() && Prosecutor.ProsecuteThisMeeting && Prosecutor.prosecutor.PlayerId != voterId)
+                weight = 0f;
+            return weight;
+        }
+
         private static Dictionary<byte, float> CalculateVotes(MeetingHud __instance)
         {
             var dictionary = new Dictionary<byte, float>();
@@ -574,8 +588,8 @@ internal class MeetingHudPatch
                 if (Mayor.mayor != null && Mayor.mayor.PlayerId == pva.TargetPlayerId && Mayor.Mode == Mayor.MayorMode.StoreVotes && isPrisoner)
                 {
                     pva.VotedFor = 254;
-                    Mayor.CurrentVote = 0;
                     Mayor.MyVotes -= Mayor.AddVotes;
+                    RPCProcedure.MayorSetVoteCount(0, Mayor.MyVotes);
                     var writer = StartRPC(CustomRPC.MayorSetVoteCount);
                     writer.Write(0);
                     writer.Write(Mayor.MyVotes);
@@ -610,6 +624,21 @@ internal class MeetingHudPatch
 
             states = statesList.ToArray();
             var VotingData = CalculateVotes(__instance);
+            if (AmongUsClient.Instance.AmHost)
+            {
+                foreach (var state in states)
+                    if (state.VotedForId is < 250 and not 252 and not 253 and not 254 and not 255)
+                        GameDataManager.RecordEvent("VoteCast", state.VoterId, state.VotedForId);
+
+                foreach (var pva in __instance.playerStates)
+                {
+                    if (pva.VotedFor is 250 or 252 or 253 or 254 or 255) continue;
+                    float weight = GetPlayerVoteWeight(pva.TargetPlayerId);
+                        GameDataManager.RecordEvent("VoteWeight", pva.TargetPlayerId, pva.VotedFor, weight);
+                }
+                foreach (var data in VotingData)
+                    GameDataManager.RecordEvent("VoteTally", data.Key, null, data.Value);
+            }
             byte exileId = byte.MaxValue;
             float max1 = 0;
             foreach (var data in VotingData)
@@ -633,6 +662,8 @@ internal class MeetingHudPatch
                     exiled = Balancer.targetplayerleft.Data;
                 }
             }
+            if (AmongUsClient.Instance.AmHost)
+                GameDataManager.RecordEvent("VoteResult", exiled?.PlayerId, null, tie);
             // RPCVotingComplete
             __instance.RpcVotingComplete(states, exiled, tie);
             return false;
@@ -645,8 +676,8 @@ internal class MeetingHudPatch
         public static void Prefix(MeetingHud __instance)
         {
             Info("ClearVote");
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("ClearVote");
             swapperCheckAndReturnSwap(__instance, byte.MaxValue - 1);
-            GameDataManager.RecordEvent("ClearVote");
 
             Prosecutor.ProsecuteThisMeeting = false;
             Prosecutor.StartProsecute = false;
@@ -965,8 +996,8 @@ internal class MeetingHudPatch
         }
     }
 
-    public static bool IsLocalPlayerBlackmailed()
-        => MeetingHud.Instance != null
+    public static bool IsLocalPlayerBlackmailed() => Instance != null
+        => Instance != null
             && Blackmailer.Player.IsAlive()
             && Blackmailer.blackmailed != null
             && Blackmailer.blackmailed.IsAlive()
@@ -1030,6 +1061,8 @@ internal class MeetingHudPatch
             Message("Start", "Meeting");
             shookAlready = false;
             MeetingCount++;
+            if (Camouflager.camouflageTimer > 0f && AmongUsClient.Instance.AmHost)
+                GameDataManager.RecordEvent("CamouflageEnd", Camouflager.activeCasterId ?? Camouflager.camouflager?.PlayerId, null, -1f);
 
             Attributes.OnMeetingStartAttribute.Invoke();
 
@@ -1112,7 +1145,7 @@ internal class MeetingHudPatch
                 newButton.GetComponent<PassiveButton>().OnClick = new Button.ButtonClickedEvent();
             }
 
-            GameDataManager.RecordEvent("MeetingStart", null, null, MeetingCount, IsEmergencyMeetings);
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("MeetingStart", null, null, MeetingCount, IsEmergencyMeetings);
         }
     }
 
@@ -1122,6 +1155,7 @@ internal class MeetingHudPatch
     {
         private static void Postfix(MeetingHud __instance)
         {
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("MeetingEnd");
             Gaoler.hasSelectedThisMeeting = false;
             Gaoler.currentPrisoner = null;
             Gaoler.endMeetingSelection = false;

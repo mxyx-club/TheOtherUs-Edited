@@ -141,9 +141,8 @@ public static class Prosecutor
             {
                 if (StartProsecute)
                 {
-                    ProsecuteThisMeeting = true;
                     StartProsecute = false;
-
+                    RPCProcedure.SetProsecute(true);
                     var writer = StartRPC(CustomRPC.Prosecute);
                     writer.Write(true);
                     writer.EndRPC();

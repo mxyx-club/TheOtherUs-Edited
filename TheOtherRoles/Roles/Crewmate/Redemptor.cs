@@ -26,8 +26,10 @@ public class Redemptor
     public static void RevivePlayer(byte targetId)
     {
         var player = PlayerById(targetId);
-        player?.ModRevive();
+        if (player == null) return;
+        player.ModRevive();
         RevivedPlayer = player;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("RedemptorRevive", Player?.PlayerId, player.PlayerId);
         target = null;
 
 
@@ -42,7 +44,11 @@ public class Redemptor
         }
     }
 
-    public static void RedemptorPrayer(bool status) => Prayering = status;
+    public static void RedemptorPrayer(bool status)
+    {
+        Prayering = status;
+        if (status && AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("RedemptorPrayerStart", Player?.PlayerId);
+    }
 
     public static void ClearAndReload(bool clear = true)
     {

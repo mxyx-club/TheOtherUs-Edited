@@ -30,6 +30,7 @@ public class WolfLord
         if (target == null) return;
 
         Killed = true;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("WolfLordReveal", Player?.PlayerId, target.PlayerId);
 
         target.CustomExiled(null, true);
         Avenger.OnPlayerDeath(Player, target);

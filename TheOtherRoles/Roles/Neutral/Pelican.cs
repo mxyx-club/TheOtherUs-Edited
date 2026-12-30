@@ -45,6 +45,7 @@ public class Pelican
             }
 
             PlayerData.SetDeathReason(target, CustomDeathReason.Eaten, Player);
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("PelicanSwallow", Player.PlayerId, target.PlayerId);
             eatenPlayers.Add(target, tpos);
             target.NetTransform.RpcSnapTo(new Vector2(-10f, 10f));
         }

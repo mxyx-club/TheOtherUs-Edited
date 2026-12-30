@@ -273,7 +273,7 @@ public static class CrowdedPlayer
     {
         static MeetingHudPagingBehaviour()
         {
-            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<MeetingHudPagingBehaviour>();
+            ClassInjector.RegisterTypeInIl2Cpp<MeetingHudPagingBehaviour>();
         }
 
         public MeetingHudPagingBehaviour(IntPtr ptr) : base(ptr) { }
@@ -356,7 +356,7 @@ public static class CrowdedPlayer
     {
         static ShapeShifterPagingBehaviour()
         {
-            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<ShapeShifterPagingBehaviour>();
+            ClassInjector.RegisterTypeInIl2Cpp<ShapeShifterPagingBehaviour>();
         }
 
         public ShapeShifterPagingBehaviour(IntPtr ptr) : base(ptr) { }
@@ -415,7 +415,7 @@ public static class CrowdedPlayer
     {
         static VitalsPagingBehaviour()
         {
-            Il2CppInterop.Runtime.Injection.ClassInjector.RegisterTypeInIl2Cpp<VitalsPagingBehaviour>();
+            ClassInjector.RegisterTypeInIl2Cpp<VitalsPagingBehaviour>();
         }
 
         public VitalsPagingBehaviour(IntPtr ptr) : base(ptr) { }

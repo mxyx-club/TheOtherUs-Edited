@@ -45,6 +45,7 @@ public class Infected
     {
         var player = PlayerById(playerId);
         var target = PlayerById(targetId);
+        if (player == null || target == null) return;
 
         if (Executioner.target == target && Executioner.executioner != null && !Executioner.executioner.Data.IsDead)
         {
@@ -63,6 +64,7 @@ public class Infected
         RPCProcedure.erasePlayerRoles(targetId);
         RPCProcedure.setRole(targetId, (byte)RoleId.Infected);
         CreatedCount = count;
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("InfectedConvert", playerId, targetId);
     }
 
 

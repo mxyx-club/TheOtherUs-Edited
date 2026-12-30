@@ -78,6 +78,7 @@ public class Avenger
 
             RPCProcedure.erasePlayerRoles(otherLover.PlayerId);
             RPCProcedure.setRole(otherLover.PlayerId, (byte)RoleId.Avenger);
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("AvengerConvert", otherLover.PlayerId, killer.PlayerId, (int)originRole);
 
             Player = otherLover;
             Lover = target;

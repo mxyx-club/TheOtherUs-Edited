@@ -142,10 +142,12 @@ internal class ExileControllerBeginPatch
         if (Medic.medic != null && AmongUsClient.Instance.AmHost && Medic.futureShielded != null && !Medic.medic.Data.IsDead)
         {
             // We need to send the RPC from the host here, to make sure that the order of shifting and setting the shield is correct(for that reason the futureShifted and futureShielded are being synced)
+            var targetId = Medic.futureShielded.PlayerId;
             var writer = StartRPC(CustomRPC.MedicSetShielded);
-            writer.Write(Medic.futureShielded.PlayerId);
+            writer.Write(targetId);
+            writer.Write((byte)2);
             writer.EndRPC();
-            RPCProcedure.medicSetShielded(Medic.futureShielded.PlayerId);
+            RPCProcedure.medicSetShielded(targetId, 2);
         }
 
         // Activate portals.
@@ -194,8 +196,9 @@ internal class ExileControllerBeginPatch
     {
         Message("Begin Postfix", "ExileController");
         var player = exiled?.Object ?? null;
+        var forceExileTarget = ForceExile ? exiled?.Object?.PlayerId : null;
 
-        GameDataManager.RecordEvent("Exile", player?.PlayerId ?? byte.MaxValue);
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("Exile", player?.PlayerId ?? byte.MaxValue);
 
         if (Dreamcatcher.Player != null && player == Dreamcatcher.Player && Dreamcatcher.Dreamed.IsAlive() && Dreamcatcher.Player == PlayerControl.LocalPlayer)
         {
@@ -246,6 +249,7 @@ internal class ExileControllerBeginPatch
             if (ForceExile)
             {
                 __instance.completeString = string.Format(GetString("ExileController.ForceExile"), exiled?.PlayerName ?? "NULL");
+                ExileControllerWrapUpPatch.forceExileThisRoundPlayer = exiled?.Object?.PlayerId;
                 ForceExile = false;
             }
 
@@ -285,6 +289,8 @@ internal class ExileControllerBeginPatch
             else if (Dreamcatcher.Player.IsAlive() && Dreamcatcher.Dreamed != null && exiled.Object == Dreamcatcher.Dreamed)
                 __instance.completeString += $"，但 {exiled.PlayerName} 被守护了 ！";
         }
+        ExileControllerWrapUpPatch.protectedBlessedThisRoundPlayer = ProtectedBlessed ? BlessedPlayer : null;
+        ExileControllerWrapUpPatch.forceExileThisRoundPlayer = forceExileTarget;
         ProtectedBlessed = false;
         BlessedPlayer = null;
     }
@@ -302,6 +308,8 @@ internal class ExileControllerBeginPatch
 [HarmonyPatch]
 internal class ExileControllerWrapUpPatch
 {
+    internal static PlayerControl protectedBlessedThisRoundPlayer;
+    internal static byte? forceExileThisRoundPlayer;
     // Workaround to add a "postfix" to the destroying of the exile controller (i.e. cutscene) and SpwanInMinigame of submerged
     [HarmonyPatch(typeof(UObject), nameof(UObject.Destroy), typeof(GameObject))]
     public static void Prefix(GameObject obj)
@@ -330,6 +338,25 @@ internal class ExileControllerWrapUpPatch
     private static void WrapUpPostfix(GameData.PlayerInfo exiled)
     {
         if (PlayerControl.LocalPlayer.IsDead()) CanSeeGhostInfo = true;
+
+        if (protectedBlessedThisRoundPlayer is PlayerControl blessed)
+        {
+            protectedBlessedThisRoundPlayer = null;
+            if (AmongUsClient.Instance.AmHost)
+            {
+                var protectorRole = blessed == Oracle.Confesser ? (int)RoleId.Oracle
+                    : blessed == Dreamcatcher.Dreamed ? (int)RoleId.Dreamcatcher
+                    : (int)RoleId.DefaultRole;
+                GameDataManager.RecordEvent("ExileProtected", blessed.PlayerId, null, protectorRole);
+            }
+        }
+
+        if (forceExileThisRoundPlayer.HasValue)
+        {
+            var forceId = forceExileThisRoundPlayer.Value;
+            forceExileThisRoundPlayer = null;
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("ForceExile", forceId);
+        }
 
         if (CustomOptionHolder.randomGameStartPosition.GetBool()) MapData.RandomSpawnPlayers();
 
@@ -505,6 +532,7 @@ internal class ExileControllerWrapUpPatch
                 if (target?.Data == null) continue;
                 RPCProcedure.erasePlayerRoles(target.PlayerId);
                 Eraser.alreadyErased.Add(target.PlayerId);
+                if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("EraserErase", Eraser.eraser.PlayerId, target.PlayerId);
             }
         }
 

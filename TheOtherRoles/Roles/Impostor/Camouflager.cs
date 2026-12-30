@@ -8,13 +8,15 @@ public static class Camouflager
     public static float cooldown = 30f;
     public static float duration = 10f;
     public static float camouflageTimer;
+    public static byte? activeCasterId;
     public static bool camoComms;
 
     public static Sprite buttonSprite = new ResourceSprite("CamoButton.png");
 
-    public static void resetCamouflage()
+    public static void resetCamouflage(float endExtra = 0f)
     {
         if (isCamoComms) return;
+        var wasActive = camouflageTimer > 0f;
         camouflageTimer = 0f;
         foreach (PlayerControl p in PlayerControl.AllPlayerControls)
         {
@@ -25,6 +27,9 @@ public static class Camouflager
             p.setDefaultLook();
             camoComms = false;
         }
+        if (wasActive && AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("CamouflageEnd", activeCasterId, null, endExtra);
+        activeCasterId = null;
     }
 
     public static void clearAndReload()

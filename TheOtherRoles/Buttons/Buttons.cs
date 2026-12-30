@@ -544,10 +544,12 @@ internal static class HudManagerStartPatch
                 if (Sheriff.currentTarget == null) return;
                 if (CheckUseAbility(PlayerControl.LocalPlayer, Sheriff.currentTarget)) return;
 
+                var targetId = Sheriff.currentTarget.PlayerId;
                 var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.DeputyUsedHandcuffs);
-                writer.Write(Sheriff.currentTarget.PlayerId);
+                writer.Write(PlayerControl.LocalPlayer.PlayerId);
+                writer.Write(targetId);
                 writer.EndRPC();
-                RPCProcedure.deputyUsedHandcuffs(Sheriff.currentTarget.PlayerId);
+                RPCProcedure.deputyUsedHandcuffs(PlayerControl.LocalPlayer.PlayerId, targetId);
 
                 Sheriff.currentTarget = null;
                 deputyHandcuffButton.Timer = deputyHandcuffButton.MaxTimer;
@@ -614,13 +616,13 @@ internal static class HudManagerStartPatch
 
                 medicShieldButton.Timer = 0f;
 
-                var writer = StartRPC(Medic.setShieldAfterMeeting ? CustomRPC.SetFutureShielded : CustomRPC.MedicSetShielded);
-                writer.Write(Medic.currentTarget.PlayerId);
+                var targetId = Medic.currentTarget.PlayerId;
+                var mode = Medic.setShieldAfterMeeting ? (byte)1 : (byte)0;
+                var writer = StartRPC(CustomRPC.MedicSetShielded);
+                writer.Write(targetId);
+                writer.Write(mode);
                 writer.EndRPC();
-                if (Medic.setShieldAfterMeeting)
-                    RPCProcedure.setFutureShielded(Medic.currentTarget.PlayerId);
-                else
-                    RPCProcedure.medicSetShielded(Medic.currentTarget.PlayerId);
+                RPCProcedure.medicSetShielded(targetId, mode);
                 Medic.meetingAfterShielding = false;
 
                 SoundEffectsManager.Play("medicShield");
@@ -1797,9 +1799,10 @@ internal static class HudManagerStartPatch
 
 
                 var writer = StartRPC(CustomRPC.JackalCreatesSidekick);
+                writer.Write(PlayerControl.LocalPlayer.PlayerId);
                 writer.Write(target.PlayerId);
                 writer.EndRPC();
-                RPCProcedure.jackalCreatesSidekick(target.PlayerId);
+                RPCProcedure.jackalCreatesSidekick(PlayerControl.LocalPlayer.PlayerId, target.PlayerId);
                 SoundEffectsManager.Play("jackalSidekick");
                 jackalCreateSidekickButton.Timer = jackalCreateSidekickButton.MaxTimer;
             },
@@ -2076,12 +2079,12 @@ internal static class HudManagerStartPatch
                 var id = getAvailableId();
 
                 var writer = StartRPC(CustomRPC.Mine);
-                writer.Write(id);
                 writer.Write(PlayerControl.LocalPlayer.PlayerId);
+                writer.Write(id);
                 writer.WriteBytesAndSize(buff);
                 writer.Write(0.01f);
+                RPCProcedure.Mine(PlayerControl.LocalPlayer.PlayerId, id, buff, 0.01f);
                 writer.EndRPC();
-                RPCProcedure.Mine(id, buff, 0.01f);
             },
             () =>
             {
@@ -2625,26 +2628,7 @@ internal static class HudManagerStartPatch
             () =>
             {
                 if (Butcher.dissectedId == byte.MaxValue) return;
-                var list = new List<Vector3>();
-                list.AddRange(MapData.MapSpawnPosition(false));
-                list.AddRange(MapData.FindVentSpawnPositions(false));
-                list.Shuffle();
-
-                for (var i = 0; i < Butcher.dissectedBodyCount; i++)
-                {
-                    var pos = list.RandomTake();
-                    var writer = StartRPC(CustomRPC.CreateDeadBody);
-                    writer.Write(Butcher.dissectedId);
-                    writer.Write(pos);
-                    writer.Write(i);
-                    writer.EndRPC();
-                    RPCProcedure.CreateDeadBody(Butcher.dissectedId, pos, i);
-                    list.Remove(pos);
-                }
-
-                Butcher.dissectedId = byte.MaxValue;
-                Butcher.canDissection = false;
-                SoundEffectsManager.Play("cleanerClean");
+                Butcher.DissectionBody(Butcher.dissectedId);
             },
             buttonText: GetString("DissectionText")
         );
@@ -3374,10 +3358,11 @@ internal static class HudManagerStartPatch
                 {
                     if (CheckUseAbility(PlayerControl.LocalPlayer, Pursuer.target)) return;
                     var writer = StartRPC(CustomRPC.SetBlanked);
+                    writer.Write(PlayerControl.LocalPlayer.PlayerId);
                     writer.Write(Pursuer.target.PlayerId);
                     writer.Write(false);
                     writer.EndRPC();
-                    RPCProcedure.SetBlanked(Pursuer.target.PlayerId, false);
+                    RPCProcedure.SetBlanked(PlayerControl.LocalPlayer.PlayerId, Pursuer.target.PlayerId, false);
 
                     Pursuer.target = null;
 
@@ -3452,10 +3437,11 @@ internal static class HudManagerStartPatch
                 {
                     if (CheckUseAbility(PlayerControl.LocalPlayer, Survivor.target)) return;
                     var writer = StartRPC(CustomRPC.SetBlanked);
+                    writer.Write(PlayerControl.LocalPlayer.PlayerId);
                     writer.Write(Survivor.target.PlayerId);
                     writer.Write(false);
                     writer.EndRPC();
-                    RPCProcedure.SetBlanked(Survivor.target.PlayerId, false);
+                    RPCProcedure.SetBlanked(PlayerControl.LocalPlayer.PlayerId, Survivor.target.PlayerId, false);
 
                     Survivor.target = null;
 
@@ -3892,9 +3878,10 @@ internal static class HudManagerStartPatch
             () =>
             {
                 var writer = StartRPC(CustomRPC.DefuseBomb);
+                writer.Write(PlayerControl.LocalPlayer.PlayerId);
                 writer.Write(Bomb.TargetBomb.NetworkId);
                 writer.EndRPC();
-                RPCProcedure.defuseBomb(Bomb.TargetBomb.NetworkId);
+                RPCProcedure.defuseBomb(PlayerControl.LocalPlayer.PlayerId, Bomb.TargetBomb.NetworkId);
 
                 defuseButton.Timer = 0f;
             },
@@ -4528,10 +4515,11 @@ internal static class HudManagerStartPatch
             () =>
             {
                 PlayerControl.LocalPlayer.SetKillTimer(Gunsmith.KillCooldown * Mini.Multiplier);
-                Gunsmith.remainingChange++;
+                var remaining = Gunsmith.remainingChange + 1;
                 var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.SyncGunsmithChange);
-                writer.Write(Gunsmith.remainingChange);
+                writer.Write(remaining);
                 writer.EndRPC();
+                Gunsmith.SyncGunsmithChange(remaining);
                 SoundEffectsManager.Play("SniperEquip");
             },
             () =>
@@ -4554,10 +4542,11 @@ internal static class HudManagerStartPatch
             () =>
             {
                 PlayerControl.LocalPlayer.killTimer = Gunsmith.setKillCooldown;
-                Gunsmith.remainingChange--;
+                var remaining = Gunsmith.remainingChange - 1;
                 var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.SyncGunsmithChange);
-                writer.Write(Gunsmith.remainingChange);
+                writer.Write(remaining);
                 writer.EndRPC();
+                Gunsmith.SyncGunsmithChange(remaining);
             },
             () =>
             {
@@ -4648,11 +4637,12 @@ internal static class HudManagerStartPatch
             {
                 var deadBody = Poltergeist.targetBody;
                 if (deadBody == null) return;
+                var pos = PlayerControl.LocalPlayer.GetTruePosition();
                 var writer = StartRPC(CustomRPC.PoltergeistMove);
                 writer.Write(deadBody.ParentId);
-                writer.Write(PlayerControl.LocalPlayer.GetTruePosition());
+                writer.Write(pos);
                 writer.EndRPC();
-                Poltergeist.MoveDeadBody(deadBody.ParentId, PlayerControl.LocalPlayer.GetTruePosition());
+                Poltergeist.MoveDeadBody(deadBody.ParentId, pos);
 
                 poltergeistButton.Timer = poltergeistButton.MaxTimer;
             },
@@ -4951,7 +4941,7 @@ internal static class HudManagerStartPatch
                 writer.Write(Oracle.CurrentTarget.PlayerId);
                 writer.Write((int)Oracle.CRoleType.None);
                 writer.EndRPC();
-                Oracle.Confesser = Oracle.CurrentTarget;
+                Oracle.SetConfesser(Oracle.CurrentTarget, Oracle.CRoleType.None);
 
                 oracleButton.Timer = oracleButton.MaxTimer;
             },

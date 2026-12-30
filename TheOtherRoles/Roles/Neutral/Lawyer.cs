@@ -29,6 +29,7 @@ public static class Lawyer
         if (player.IsAlive() && target.IsDead())
         {
             Pursuer.Player.Add(player);
+            if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("LawyerPromotesPursuer", player.PlayerId);
             clearAndReload();
         }
     }

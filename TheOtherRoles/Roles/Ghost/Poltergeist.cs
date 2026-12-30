@@ -12,7 +12,14 @@ public class Poltergeist
 
     public static Sprite ButtonSprite = new ResourceSprite("PoltergeistButton.png");
 
-    public static void MoveDeadBody(byte targetId, Vector2 pos) => Coroutines.Start(CoMoveDeadBody(GetDeadBody(targetId), pos));
+    public static void MoveDeadBody(byte targetId, Vector2 pos)
+    {
+        var deadBody = GetDeadBody(targetId);
+        if (deadBody == null) return;
+        if (AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("GhostMoveBody", Player?.PlayerId, targetId, pos.x, pos.y);
+        Coroutines.Start(CoMoveDeadBody(deadBody, pos));
+    }
 
     public static IEnumerator CoMoveDeadBody(DeadBody deadBody, Vector2 pos)
     {

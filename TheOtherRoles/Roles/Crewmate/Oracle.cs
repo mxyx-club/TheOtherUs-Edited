@@ -53,9 +53,31 @@ public class Oracle
             writer.EndRPC();
             ConfesserType = roletype;
             Message($"Confesser RoleType: {roletype}, Acc {acc}");
+            if (AmongUsClient.Instance.AmHost)
+                GameDataManager.RecordEvent("OracleSetConfesser", Player.PlayerId, Confesser.PlayerId, (int)roletype);
         }
     }
 
+
+    public static void SetConfesser(PlayerControl confesser, CRoleType roleType)
+    {
+        if (confesser == null) return;
+        Confesser = confesser;
+        ConfesserType = roleType;
+        if (AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("OracleSetConfesser", Player?.PlayerId, confesser.PlayerId, (int)roleType);
+    }
+
+    public static void HandleOracleReport(PlayerControl reporter, string text)
+    {
+        if (Player == null) return;
+        if (AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("OracleReport", reporter?.PlayerId ?? Confesser?.PlayerId, Player.PlayerId);
+        if (Player.AmOwner)
+            HudManager.Instance.Chat.AddChat(reporter, text);
+        else if (CanSeeGhostInfo)
+            HudManager.Instance.Chat.AddChat(Player, text);
+    }
 
     public static void SendOracleReport()
     {
@@ -67,6 +89,8 @@ public class Oracle
         writer.Write(text);
         writer.EndRPC();
         HudManager.Instance.Chat.AddChat(Player, text);
+        // Local sender is the Oracle itself; record once on host (non-host sender records via HandleOracleReport RPC).
+        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("OracleReport", Confesser?.PlayerId, Player.PlayerId);
     }
 
     public static IEnumerable<PlayerControl> AlivePlayers => PlayerControl.AllPlayerControls.ToArray().Where(x => x.IsAlive());

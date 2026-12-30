@@ -546,7 +546,6 @@ public static class RoleHelpers
         KillAnimationCoPerformKillPatch.hideNextAnimation = !showAnimation;
         killer.MurderPlayer(target, MurderResultFlags.Succeeded);
         PlayerData.SetDeathReason(target, deathReason, killer);
-        GameDataManager.RecordEvent("CustomMurderPlayer", killer?.PlayerId, target?.PlayerId, deathReason);
         return true;
     }
 
@@ -582,6 +581,12 @@ public static class RoleHelpers
         return false;
     }
 
+    public static void RecordSoloWinTriggered(PlayerControl player, RoleId roleId)
+    {
+        if (player != null && AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("SoloWinTriggered", player.PlayerId, null, (int)roleId);
+    }
+
     public static bool AllCrewDead()
     {
         foreach (var player in PlayerControl.AllPlayerControls)
@@ -598,9 +603,17 @@ public static class RoleHelpers
         if (killer == target) return true;
         if (IsHideNSeek) return true;
         // Block impostor not fully grown mini kill
-        if (Mini.mini != null && target == Mini.mini && !Mini.isGrownUp) return false;
+        if (Mini.mini != null && target == Mini.mini && !Mini.isGrownUp)
+        {
+            RecordMurderBlockedLocal(killer, target, RoleId.Mini);
+            return false;
+        }
 
-        if (CheckUseAbility(killer, target)) return false;
+        if (CheckUseAbility(killer, target))
+        {
+            RecordMurderBlockedLocal(killer, target, RoleId.Veteran);
+            return false;
+        }
 
         // Handle first kill attempt
         if (ModOption.shieldFirstKill && ModOption.firstKillPlayer == target)
@@ -609,11 +622,13 @@ public static class RoleHelpers
         if (Pursuer.blankedList.Any(x => x == killer.PlayerId))
         {
             var writer = StartRPC(CustomRPC.SetBlanked);
+            writer.Write(byte.MaxValue);
             writer.Write(killer.PlayerId);
             writer.Write(true);
             writer.EndRPC();
-            RPCProcedure.SetBlanked(killer.PlayerId, true);
+            RPCProcedure.SetBlanked(byte.MaxValue, killer.PlayerId, true);
             CustomButton.SetKillTimer();
+            RecordMurderBlockedLocal(killer, target, RoleId.Pursuer);
             return false;
         }
 
@@ -628,6 +643,7 @@ public static class RoleHelpers
             var writer3 = StartRPC(CustomRPC.ShowBodyGuardFlash);
             writer3.EndRPC();
             RPCProcedure.showBodyGuardFlash();
+            RecordMurderBlockedLocal(killer, target, RoleId.BodyGuard);
             return false;
         }
 
@@ -640,6 +656,7 @@ public static class RoleHelpers
 
             CustomButton.SetKillTimer();
             target.ShowFailedMurder();
+            RecordMurderBlockedLocal(killer, target, RoleId.Medic);
             return false;
         }
 
@@ -648,6 +665,7 @@ public static class RoleHelpers
             CustomButton.SetKillTimer();
             target.ShowFailedMurder();
             if (Dreamcatcher.DreamShieldOnce) Dreamcatcher.ShieldUsed = true;
+            RecordMurderBlockedLocal(killer, target, RoleId.Dreamcatcher);
             return false;
         }
 
@@ -655,6 +673,7 @@ public static class RoleHelpers
         {
             CustomButton.SetKillTimer(Survivor.vestResetCooldown);
             target.ShowFailedMurder();
+            RecordMurderBlockedLocal(killer, target, RoleId.Survivor);
             return false;
         }
 
@@ -666,6 +685,7 @@ public static class RoleHelpers
             Cursed.TurnToImpostor(target.PlayerId);
 
             CustomButton.SetKillTimer();
+            RecordMurderBlockedLocal(killer, target, RoleId.Cursed);
             return false;
         }
 
@@ -678,6 +698,13 @@ public static class RoleHelpers
         }
 
         return true;
+    }
+
+    // Record a blocked kill in the authoritative host event log.
+    private static void RecordMurderBlockedLocal(PlayerControl killer, PlayerControl target, RoleId blockerRole)
+    {
+        if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost)
+            GameDataManager.RecordEvent("MurderBlocked", killer.PlayerId, target.PlayerId, (int)blockerRole);
     }
 
     public static List<RoleId[]> blockedRolePairings = new();
