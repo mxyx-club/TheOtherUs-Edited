@@ -26,7 +26,10 @@ public class SimpleButton
             throw new InvalidOperationException("baseButtonが未設定");
 
         Button = UObject.Instantiate(baseButton, parent);
-        Label = Button.transform.Find("FontPlacer/Text_TMP").GetComponent<TextMeshPro>();
+        Button.transform.localScale = Vector3.one;
+        Button.OnMouseOver.RemoveAllListeners();
+        Button.OnMouseOut.RemoveAllListeners();
+        Label = FindLabel(Button.transform);
         NormalSprite = Button.inactiveSprites.GetComponent<SpriteRenderer>();
         HoverSprite = Button.activeSprites.GetComponent<SpriteRenderer>();
         buttonCollider = Button.GetComponent<BoxCollider2D>();
@@ -34,9 +37,12 @@ public class SimpleButton
         // ラベルをセンタリング
         var container = Label.transform.parent;
         UObject.Destroy(Label.GetComponent<AspectPosition>());
-        container.SetLocalX(0f);
-        Label.transform.SetLocalX(0f);
+        UObject.Destroy(container.GetComponent<AspectPosition>());
+        container.localScale = Vector3.one;
+        container.localPosition = new Vector3(0f, 0f, -1f);
+        Label.transform.localPosition = Vector3.zero;
         Label.horizontalAlignment = HorizontalAlignmentOptions.Center;
+        Label.verticalAlignment = VerticalAlignmentOptions.Middle;
 
         Button.name = name;
         Button.transform.localPosition = localPosition;
@@ -71,7 +77,7 @@ public class SimpleButton
             return;
         // 複製
         baseButton = UObject.Instantiate(passiveButton);
-        var label = baseButton.transform.Find("FontPlacer/Text_TMP").GetComponent<TextMeshPro>();
+        var label = FindLabel(baseButton.transform);
         baseButton.gameObject.SetActive(false);
         // シーン切替時に破棄されないようにする
         UObject.DontDestroyOnLoad(baseButton);
@@ -87,5 +93,10 @@ public class SimpleButton
         buttonCollider.offset = new(0f, 0f);
         baseButton.OnClick = new();
     }
+    private static TextMeshPro FindLabel(Transform root)
+        => root.Find("FontPlacer/Text_TMP")?.GetComponent<TextMeshPro>()
+           ?? root.Find("FontPlacer")?.GetComponentInChildren<TextMeshPro>(true)
+           ?? root.GetComponentInChildren<TextMeshPro>(true);
+
     public static bool IsNullOrDestroyed(SimpleButton button) => button == null || button.Button == null;
 }

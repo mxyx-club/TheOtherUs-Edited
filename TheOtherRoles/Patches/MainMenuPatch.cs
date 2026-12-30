@@ -34,32 +34,30 @@ public class MainMenuPatch
         passiveButtonGitHub.OnClick = new ButtonClickedEvent();
         passiveButtonGitHub.OnClick.AddListener((Action)(() => Application.OpenURL("https://github.com/mxyx-club/TheOtherUs/")));
 
-        if (IsCN())
+        SimpleButton.SetBase(template.GetComponent<PassiveButton>());
+
+        var qqGroupButton = new SimpleButton(
+            null,
+            "QQGroupButton",
+            new Vector3(0.6f, -1.95f, 0f),
+            new Color32(0, 125, 150, 255),
+            new Color32(0, 180, 210, 255),
+            () => Application.OpenURL("https://qm.qq.com/q/Xr8HijGZK8"),
+            "模组QQ群");
+        var dataQueryButton = new SimpleButton(
+            null,
+            "DataQueryButton",
+            new Vector3(2.6f, -1.95f, 0f),
+            new Color32(0, 125, 150, 255),
+            new Color32(0, 180, 210, 255),
+            () => Application.OpenURL("https://toue.mxyx.club/"),
+            "游戏数据查询");
+
+        foreach (var btn in new[] { qqGroupButton, dataQueryButton })
         {
-            var buttonDiscord = UObject.Instantiate(template, null);
-            UObject.Destroy(buttonDiscord.GetComponent<AspectPosition>());
-            buttonDiscord.transform.localPosition = new(-0.459f, -1.5f, 0);
-
-            var textDiscord = buttonDiscord.GetComponentInChildren<TextMeshPro>();
-            textDiscord.transform.localPosition = new(0, 0.035f, -2);
-            textDiscord.alignment = TextAlignmentOptions.Right;
-            _ = __instance.StartCoroutine(Effects.Lerp(0.1f, new Action<float>((p) =>
-            {
-                textDiscord?.SetText("模组QQ群");
-            })));
-
-            PassiveButton passiveButtonDiscord = buttonDiscord.GetComponent<PassiveButton>();
-            SpriteRenderer buttonSpriteDiscord = buttonDiscord.transform.FindChild("Inactive").GetComponent<SpriteRenderer>();
-
-            passiveButtonDiscord.OnClick = new ButtonClickedEvent();
-            passiveButtonDiscord.OnClick.AddListener((Action)(() => Application.OpenURL("https://qm.qq.com/q/Xr8HijGZK8")));
-
-            Color discordColor = Color.cyan;
-            buttonSpriteDiscord.color = textDiscord.color = discordColor;
-            passiveButtonDiscord.OnMouseOut.AddListener((Action)delegate
-            {
-                buttonSpriteDiscord.color = textDiscord.color = discordColor;
-            });
+            btn.Scale = new Vector2(1.7f, 0.45f);
+            btn.FontSize = 1.6f;
+            btn.Label.color = Color.white;
         }
 
         // TOR credits button
