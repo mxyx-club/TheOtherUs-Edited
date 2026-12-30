@@ -979,19 +979,12 @@ public class CustomOptionHolder
         //Exclusive role groups
         exclusiveAssignment1 = CreateRolePick(6093, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "1"), null, true,
             defaultRoles: new List<RoleId> { RoleId.Gunsmith, RoleId.Berserker, RoleId.BountyHunter, RoleId.WolfLord });
-        exclusiveAssignment2 = CreateRolePick(6094, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "2"), exclusiveAssignment1,
+        exclusiveAssignment2 = CreateRolePick(6094, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "2"),
             defaultRoles: new List<RoleId> { RoleId.Ninja, RoleId.Phantom });
-        exclusiveAssignment3 = CreateRolePick(6095, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "3"), exclusiveAssignment2);
-        exclusiveAssignment4 = CreateRolePick(6096, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "4"), exclusiveAssignment3);
-        exclusiveAssignment5 = CreateRolePick(6097, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "5"), exclusiveAssignment4);
-        exclusiveAssignment6 = CreateRolePick(6098, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "6"), exclusiveAssignment5);
-
-        exclusiveAssignment1.HideParentIndent = true;
-        exclusiveAssignment2.HideParentIndent = true;
-        exclusiveAssignment3.HideParentIndent = true;
-        exclusiveAssignment4.HideParentIndent = true;
-        exclusiveAssignment5.HideParentIndent = true;
-        exclusiveAssignment6.HideParentIndent = true;
+        exclusiveAssignment3 = CreateRolePick(6095, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "3"));
+        exclusiveAssignment4 = CreateRolePick(6096, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "4"));
+        exclusiveAssignment5 = CreateRolePick(6097, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "5"));
+        exclusiveAssignment6 = CreateRolePick(6098, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "6"));
 
         //Sabotage options
         SaboOptions = CreateText(Types.General, Cs(Palette.ImpostorRed, "SaboOptions"));

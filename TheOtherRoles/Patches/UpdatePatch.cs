@@ -750,9 +750,7 @@ internal class HudManagerUpdatePatch
     {
         if (Mini.mini == null || Camouflager.camouflageTimer > 0f || MushroomSabotageActive ||
             (Mini.mini == Glitch.Player && Glitch.morphTimer > 0f) ||
-            (Mini.mini == Ninja.ninja && Ninja.isInvisable) || SurveillanceMinigamePatch.nightVisionIsActive ||
-            (Mini.mini == Phantom.Player && Phantom.isInvisable) ||
-            (Jackal.jackal.Any(x => x == Mini.mini) && Jackal.isInvisable) || isActiveCamoComms) return;
+            Mini.mini.IsInvisible() || SurveillanceMinigamePatch.nightVisionIsActive || isActiveCamoComms) return;
 
         var growingProgress = Mini.growingProgress;
         var scale = (growingProgress * 0.35f) + 0.35f;
@@ -949,21 +947,24 @@ internal class HudManagerUpdatePatch
 
     private static void phantomUpdate()
     {
-        if (Phantom.isInvisable && Phantom.swoopTimer <= 0 && Phantom.Player == PlayerControl.LocalPlayer)
+        var local = PlayerControl.LocalPlayer;
+        if (local == null) return;
+
+        if (Phantom.isInvisable && Phantom.swoopTimer <= 0 && local.IsInvisible() && local.HasOutfit(OutfitSource.Phantom))
         {
             var invisibleWriter = StartRPC(CustomRPC.SetSwoop);
-            invisibleWriter.Write(Phantom.Player.PlayerId);
+            invisibleWriter.Write(local.PlayerId);
             invisibleWriter.Write(false);
             invisibleWriter.EndRPC();
-            RPCProcedure.setSwoop(Phantom.Player.PlayerId, false);
+            RPCProcedure.setSwoop(local.PlayerId, false);
         }
-        if (Jackal.isInvisable && Jackal.swoopTimer <= 0 && Jackal.jackal.Any(x => x == PlayerControl.LocalPlayer))
+        if (Jackal.isInvisable && Jackal.swoopTimer <= 0 && local.IsInvisible() && local.HasOutfit(OutfitSource.Jackal))
         {
             var invisibleWriter = StartRPC(CustomRPC.SetJackalSwoop);
-            invisibleWriter.Write(PlayerControl.LocalPlayer.PlayerId);
+            invisibleWriter.Write(local.PlayerId);
             invisibleWriter.Write(false);
             invisibleWriter.EndRPC();
-            RPCProcedure.setJackalSwoop(PlayerControl.LocalPlayer.PlayerId, false);
+            RPCProcedure.setJackalSwoop(local.PlayerId, false);
         }
     }
 
@@ -1239,13 +1240,14 @@ internal class HudManagerUpdatePatch
 
     private static void ninjaUpdate()
     {
-        if (Ninja.isInvisable && Ninja.invisibleTimer <= 0 && Ninja.ninja == PlayerControl.LocalPlayer)
+        var local = PlayerControl.LocalPlayer;
+        if (local != null && Ninja.isInvisable && Ninja.invisibleTimer <= 0 && local.HasOutfit(OutfitSource.Ninja))
         {
             var invisibleWriter = StartRPC(CustomRPC.SetInvisible);
-            invisibleWriter.Write(Ninja.ninja.PlayerId);
+            invisibleWriter.Write(local.PlayerId);
             invisibleWriter.Write(byte.MaxValue);
             invisibleWriter.EndRPC();
-            RPCProcedure.setInvisible(Ninja.ninja.PlayerId, byte.MaxValue);
+            RPCProcedure.setInvisible(local.PlayerId, byte.MaxValue);
         }
 
         if (Ninja.arrow?.arrow != null)

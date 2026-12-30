@@ -1855,7 +1855,9 @@ internal static class HudManagerStartPatch
                 jackalSwoopButton.Timer = jackalSwoopButton.MaxTimer;
                 jackalSwoopButton.IsEffectActive = false;
                 jackalSwoopButton.actionButton.cooldownTimerText.color = Palette.EnabledColor;
+                PlayerControl.LocalPlayer?.RemoveOutfit(OutfitSource.Jackal);
                 Jackal.isInvisable = false;
+                Jackal.swoopTimer = 0f;
             },
             Phantom.SwoopButtonSprite,
             __instance,
@@ -1915,7 +1917,9 @@ internal static class HudManagerStartPatch
                 phantomSwoopButton.Timer = phantomSwoopButton.MaxTimer;
                 phantomSwoopButton.IsEffectActive = false;
                 phantomSwoopButton.actionButton.cooldownTimerText.color = Palette.EnabledColor;
+                PlayerControl.LocalPlayer?.RemoveOutfit(OutfitSource.Phantom);
                 Phantom.isInvisable = false;
+                Phantom.swoopTimer = 0f;
             },
             Phantom.SwoopButtonSprite,
             __instance,

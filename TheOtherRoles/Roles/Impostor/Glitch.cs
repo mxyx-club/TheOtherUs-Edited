@@ -31,7 +31,7 @@ public static class Glitch
         morphTarget = null;
         morphTimer = 0f;
         if (Player == null) return;
-        Player.setDefaultLook();
+        Player.RemoveOutfit(OutfitSource.Morph);
     }
 
     public static void clearAndReload()

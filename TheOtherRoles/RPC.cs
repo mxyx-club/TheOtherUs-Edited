@@ -208,6 +208,7 @@ public static class RPCProcedure
     {
         clearAndReloadModOptions();
         clearAndReloadRoles();
+        PlayerOutfitManager.ClearAllOutfits();
         MapData.Clear();
         GhostRole.ClearAndReload();
         toggleZoom(true);
@@ -277,6 +278,12 @@ public static class RPCProcedure
     public static void setRole(byte playerId, byte roleId)
     {
         var player = PlayerById(playerId);
+        if (player == null) return;
+
+        var data = PlayerData.GetPlayerData(player);
+        var roleChanged = data == null || data.MainRole != (RoleId)roleId;
+        if (roleChanged) player.ResetInvisibility();
+
         switch ((RoleId)roleId)
         {
             case RoleId.DefaultRole:
@@ -541,8 +548,6 @@ public static class RPCProcedure
             player.SetRoleType(RoleTypes.Impostor);
         else
             player.SetRoleType(RoleTypes.Crewmate);
-
-        var data = PlayerData.GetPlayerData(player);
 
         if (data != null)
         {
@@ -1378,10 +1383,7 @@ public static class RPCProcedure
         {
             Glitch.morphTimer = Glitch.duration;
             Glitch.morphTarget = target;
-            if (Camouflager.camouflageTimer <= 0f)
-                Glitch.Player.setLook(target.Data.PlayerName, target.Data.DefaultOutfit.ColorId,
-                    target.Data.DefaultOutfit.HatId, target.Data.DefaultOutfit.VisorId, target.Data.DefaultOutfit.SkinId,
-                    target.Data.DefaultOutfit.PetId);
+            Glitch.Player.AddOutfit(OutfitSource.Morph, OutfitPriority.Morph, target.Data.DefaultOutfit);
             if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("GlitchMorph", Glitch.Player.PlayerId, playerId);
         }
         else
@@ -1409,7 +1411,7 @@ public static class RPCProcedure
         }
         if (MushroomSabotageActive) return; // Dont overwrite the fungle "camo"
         foreach (PlayerControl player in PlayerControl.AllPlayerControls)
-            player.setLook("", 6, "", "", "", "");
+            player.AddColorOutfit(OutfitSource.Camouflage, OutfitPriority.Camouflage, 6);
     }
 
     public static void vampireSetBitten(byte targetId = byte.MaxValue)
@@ -1604,6 +1606,8 @@ public static class RPCProcedure
     {
         var player = PlayerById(playerId);
         if (player == null) return;
+
+        player.ResetInvisibility();
 
         // Crewmate roles
         if (player == Phantom.Player) Phantom.clearAndReload();
@@ -1906,17 +1910,13 @@ public static class RPCProcedure
         if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("NinjaInvisible", target.PlayerId, null, flag != byte.MaxValue);
         if (flag == byte.MaxValue)
         {
-            target.cosmetics.currentBodySprite.BodySprite.color = Color.white;
-            target.cosmetics.colorBlindText.gameObject.SetActive(DataManager.Settings.Accessibility.ColorBlindMode);
-            target.cosmetics.colorBlindText.color = target.cosmetics.colorBlindText.color.SetAlpha(1f);
-
-            if (Camouflager.camouflageTimer <= 0 && !MushroomSabotageActive && !isCamoComms)
-                target.setDefaultLook();
+            target.RestoreVisibilityAppearance();
+            target.RemoveOutfit(OutfitSource.Ninja);
             Ninja.isInvisable = false;
             return;
         }
 
-        target.setLook("", 6, "", "", "", "");
+        target.AddColorOutfit(OutfitSource.Ninja, OutfitPriority.Invisible, 6);
         var color = Color.clear;
         var canSee = PlayerControl.LocalPlayer.Data.Role.IsImpostor || PlayerControl.LocalPlayer.Data.IsDead;
         if (canSee) color.a = 0.1f;
@@ -2092,16 +2092,13 @@ public static class RPCProcedure
         if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("PhantomSwoop", target.PlayerId, null, flag);
         if (!flag)
         {
-            target.cosmetics.currentBodySprite.BodySprite.color = Color.white;
-            target.cosmetics.colorBlindText.gameObject.SetActive(DataManager.Settings.Accessibility.ColorBlindMode);
-            target.cosmetics.colorBlindText.color = target.cosmetics.colorBlindText.color.SetAlpha(1f);
-            if (Camouflager.camouflageTimer <= 0 && !MushroomSabotageActive & !isCamoComms)
-                target.setDefaultLook();
+            target.RestoreVisibilityAppearance();
+            target.RemoveOutfit(OutfitSource.Phantom);
             Phantom.isInvisable = false;
             return;
         }
 
-        target.setLook("", 6, "", "", "", "");
+        target.AddColorOutfit(OutfitSource.Phantom, OutfitPriority.Invisible, 6);
         var color = Color.clear;
         var canSee = Phantom.Player == PlayerControl.LocalPlayer || CanSeeGhostInfo;
         if (canSee) color.a = 0.1f;
@@ -2119,16 +2116,13 @@ public static class RPCProcedure
         if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("JackalSwoop", target.PlayerId, null, flag);
         if (!flag)
         {
-            target.cosmetics.currentBodySprite.BodySprite.color = Color.white;
-            target.cosmetics.colorBlindText.gameObject.SetActive(DataManager.Settings.Accessibility.ColorBlindMode);
-            target.cosmetics.colorBlindText.color = target.cosmetics.colorBlindText.color.SetAlpha(1f);
-            if (Camouflager.camouflageTimer <= 0 && !MushroomSabotageActive & !isCamoComms)
-                target.setDefaultLook();
+            target.RestoreVisibilityAppearance();
+            target.RemoveOutfit(OutfitSource.Jackal);
             Jackal.isInvisable = false;
             return;
         }
 
-        target.setLook("", 6, "", "", "", "");
+        target.AddColorOutfit(OutfitSource.Jackal, OutfitPriority.Invisible, 6);
         var color = Color.clear;
         var canSee = Jackal.jackal.Any(x => x == PlayerControl.LocalPlayer) ||
                      Jackal.Sidekick == PlayerControl.LocalPlayer || CanSeeGhostInfo;

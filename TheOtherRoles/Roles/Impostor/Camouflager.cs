@@ -20,11 +20,7 @@ public static class Camouflager
         camouflageTimer = 0f;
         foreach (PlayerControl p in PlayerControl.AllPlayerControls)
         {
-            if ((p == Ninja.ninja && Ninja.isInvisable)
-                || (p == Phantom.Player && Phantom.isInvisable)
-                || (Jackal.jackal.Any(x => x == p) && Jackal.isInvisable))
-                continue;
-            p.setDefaultLook();
+            p.RemoveOutfit(OutfitSource.Camouflage);
             camoComms = false;
         }
         if (wasActive && AmongUsClient.Instance.AmHost)

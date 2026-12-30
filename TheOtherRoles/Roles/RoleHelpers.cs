@@ -641,9 +641,10 @@ public static class RoleHelpers
             RpcCustomMurderPlayer(killer, BodyGuard.bodyguard, false, true);
 
             var writer3 = StartRPC(CustomRPC.ShowBodyGuardFlash);
+            writer3.Write(killer.PlayerId);
+            writer3.Write(target.PlayerId);
             writer3.EndRPC();
-            RPCProcedure.showBodyGuardFlash();
-            RecordMurderBlockedLocal(killer, target, RoleId.BodyGuard);
+            RPCProcedure.showBodyGuardFlash(killer.PlayerId, target.PlayerId);
             return false;
         }
 
@@ -651,12 +652,12 @@ public static class RoleHelpers
         {
             var writer = StartRPC(CustomRPC.ShieldedMurderAttempt);
             writer.Write(killer.PlayerId);
+            writer.Write(target.PlayerId);
             writer.EndRPC();
-            RPCProcedure.shieldedMurderAttempt(killer.PlayerId);
+            RPCProcedure.shieldedMurderAttempt(killer.PlayerId, target.PlayerId);
 
             CustomButton.SetKillTimer();
             target.ShowFailedMurder();
-            RecordMurderBlockedLocal(killer, target, RoleId.Medic);
             return false;
         }
 

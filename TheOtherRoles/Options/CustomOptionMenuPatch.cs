@@ -149,7 +149,7 @@ internal class GameOptionsMenuStartPatch
                     if (option.OptionBehaviour == null || option.OptionBehaviour.gameObject == null)
                     {
                         option.OptionBehaviour = null;
-                        if (option is BooleanOptionItem && !option.IsHeader && toggleTemplate != null)
+                        if (option is BooleanOptionItem item && !option.IsHeader && toggleTemplate != null)
                         {
                             toggleTemplate.gameObject.SetActive(false);
                             var toggleOption = UObject.Instantiate(toggleTemplate, menu.transform);
@@ -160,7 +160,7 @@ internal class GameOptionsMenuStartPatch
                             option.OptionBehaviour = toggleOption;
 
                             if (toggleOption.TitleText != null) toggleOption.TitleText.text = option.GetName();
-                            if (toggleOption.CheckMark != null) toggleOption.CheckMark.enabled = ((BooleanOptionItem)option).Value;
+                            if (toggleOption.CheckMark != null) toggleOption.CheckMark.enabled = item.Value;
 
                             var rowPos = toggleOption.transform.localPosition;
                             rowPos.x = template.transform.localPosition.x;
@@ -473,7 +473,7 @@ public static class CustomOptionHostMigrationPatch
     public static void Postfix() => OnHostMigratedToLocal();
 }
 
-[HarmonyPatch(typeof(InnerNet.InnerNetClient), nameof(InnerNet.InnerNetClient.HostGame))]
+[HarmonyPatch(typeof(InnerNetClient), nameof(InnerNetClient.HostGame))]
 public static class CustomOptionHostGameResetPatch
 {
     public static void Prefix() => ResetFromTemporaryIfNeeded();
@@ -482,7 +482,25 @@ public static class CustomOptionHostGameResetPatch
 [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnDisconnected))]
 public static class CustomOptionDisconnectedResetPresetPatch
 {
-    public static void Postfix() => ResetFromTemporaryIfNeeded();
+    public static void Postfix()
+    {
+        ResetFromTemporaryIfNeeded();
+        CustomOptionsLoadInitialOnMenuOpenPatch.loadedThisRoom = false;
+    }
+}
+
+[HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.Start))]
+public static class CustomOptionsLoadInitialOnMenuOpenPatch
+{
+    public static bool loadedThisRoom;
+
+    public static void Prefix()
+    {
+        if (loadedThisRoom || AmongUsClient.Instance?.AmHost != true) return;
+        if (GameManager.Instance != null && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.Started) return;
+        loadedThisRoom = true;
+        LoadInitialOptions();
+    }
 }
 
 [HarmonyPatch(typeof(GameSettingMenu), nameof(GameSettingMenu.Close))]

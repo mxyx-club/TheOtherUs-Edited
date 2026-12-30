@@ -41,10 +41,8 @@ public static class Chameleon
         foreach (var player in chameleon)
         {
             if (player?.Data == null) continue;
-            if ((player == Ninja.ninja && Ninja.isInvisable) ||
-                (player == Phantom.Player && Phantom.isInvisable) ||
-                (Jackal.jackal.Any(x => x == player) && Jackal.isInvisable))
-                continue; // Dont make Ninja visible...
+            if (player.IsInvisible())
+                continue; // Dont make invisible roles visible...
             // check movement by animation
             var playerPhysics = player.MyPhysics;
             if (playerPhysics == null) continue;

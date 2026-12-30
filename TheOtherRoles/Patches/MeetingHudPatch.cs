@@ -634,7 +634,7 @@ internal class MeetingHudPatch
                 {
                     if (pva.VotedFor is 250 or 252 or 253 or 254 or 255) continue;
                     float weight = GetPlayerVoteWeight(pva.TargetPlayerId);
-                        GameDataManager.RecordEvent("VoteWeight", pva.TargetPlayerId, pva.VotedFor, weight);
+                    GameDataManager.RecordEvent("VoteWeight", pva.TargetPlayerId, pva.VotedFor, weight);
                 }
                 foreach (var data in VotingData)
                     GameDataManager.RecordEvent("VoteTally", data.Key, null, data.Value);
@@ -997,7 +997,6 @@ internal class MeetingHudPatch
     }
 
     public static bool IsLocalPlayerBlackmailed() => Instance != null
-        => Instance != null
             && Blackmailer.Player.IsAlive()
             && Blackmailer.blackmailed != null
             && Blackmailer.blackmailed.IsAlive()

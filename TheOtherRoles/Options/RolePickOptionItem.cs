@@ -420,7 +420,7 @@ internal static class RolePickPickerScreen
         if (culler != null)
         {
             culler.MinVisibleRatio = 1f;
-            foreach (var card in cardObjects) culler.AddEntry(card.obj, card.top, card.bottom);
+            foreach (var (obj, top, bottom) in cardObjects) culler.AddEntry(obj, top, bottom);
         }
 
         foreach (var entry in cells)

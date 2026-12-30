@@ -249,7 +249,6 @@ internal class ExileControllerBeginPatch
             if (ForceExile)
             {
                 __instance.completeString = string.Format(GetString("ExileController.ForceExile"), exiled?.PlayerName ?? "NULL");
-                ExileControllerWrapUpPatch.forceExileThisRoundPlayer = exiled?.Object?.PlayerId;
                 ForceExile = false;
             }
 

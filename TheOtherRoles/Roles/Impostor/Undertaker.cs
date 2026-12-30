@@ -23,8 +23,8 @@ public static class Undertaker
             return;
         }
         dragedBody = GetDeadBody(targetId);
-        if (AmongUsClient.Instance.AmHost && Undertaker.undertaker != null)
-            GameDataManager.RecordEvent("UndertakerDrag", Undertaker.undertaker.PlayerId, targetId);
+        if (AmongUsClient.Instance.AmHost && undertaker != null)
+            GameDataManager.RecordEvent("UndertakerDrag", undertaker.PlayerId, targetId);
         Message($"Rpc UndertakerDragBody target: {targetId}, body: {dragedBody?.ParentId.ToString() ?? "NULL"}");
     }
 

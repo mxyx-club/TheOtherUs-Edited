@@ -139,31 +139,20 @@ public static class PlayerControlFixedUpdatePatch
         // Camouflage reset and set Morphling look if necessary
         if (oldCamouflageTimer > 0f && Camouflager.camouflageTimer <= 0f)
         {
-            Camouflager.resetCamouflage();
             camoReset();
             if (Glitch.morphTimer > 0f && Glitch.Player != null && Glitch.morphTarget != null)
-            {
-                var target = Glitch.morphTarget;
-                Glitch.Player.setLook(target.Data.PlayerName, target.Data.DefaultOutfit.ColorId,
-                    target.Data.DefaultOutfit.HatId, target.Data.DefaultOutfit.VisorId,
-                    target.Data.DefaultOutfit.SkinId, target.Data.DefaultOutfit.PetId);
-            }
+                Glitch.Player.AddOutfit(OutfitSource.Morph, OutfitPriority.Morph, Glitch.morphTarget.Data.DefaultOutfit);
         }
 
         // If the MushRoomSabotage ends while Morph is still active set the Morphlings look to the target's look
         if (mushroomSaboWasActive)
         {
             if (Glitch.morphTimer > 0f && Glitch.Player != null && Glitch.morphTarget != null)
-            {
-                var target = Glitch.morphTarget;
-                Glitch.Player.setLook(target.Data.PlayerName, target.Data.DefaultOutfit.ColorId,
-                    target.Data.DefaultOutfit.HatId, target.Data.DefaultOutfit.VisorId,
-                    target.Data.DefaultOutfit.SkinId, target.Data.DefaultOutfit.PetId);
-            }
+                Glitch.Player.AddOutfit(OutfitSource.Morph, OutfitPriority.Morph, Glitch.morphTarget.Data.DefaultOutfit);
 
             if (Camouflager.camouflageTimer > 0)
                 foreach (PlayerControl player in PlayerControl.AllPlayerControls)
-                    player.setLook("", 6, "", "", "", "");
+                    player.AddColorOutfit(OutfitSource.Camouflage, OutfitPriority.Camouflage, 6);
         }
 
         // Morphling reset (only if camouflage is inactive)

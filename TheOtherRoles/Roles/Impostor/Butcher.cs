@@ -18,8 +18,8 @@ public class Butcher
     {
         if (butcher == null || PlayerById(targetId) == null) return;
         var list = new List<Vector3>();
-        list.AddRange(TheOtherRoles.Utilities.MapData.MapSpawnPosition(false));
-        list.AddRange(TheOtherRoles.Utilities.MapData.FindVentSpawnPositions(false));
+        list.AddRange(MapData.MapSpawnPosition(false));
+        list.AddRange(MapData.FindVentSpawnPositions(false));
         list.Shuffle();
 
         for (var i = 0; i < dissectedBodyCount; i++)
@@ -37,7 +37,6 @@ public class Butcher
 
         dissectedId = byte.MaxValue;
         canDissection = false;
-        if (AmongUsClient.Instance.AmHost) GameDataManager.RecordEvent("ButcherDissect", butcher.PlayerId, targetId);
         SoundEffectsManager.Play("cleanerClean");
     }
 
