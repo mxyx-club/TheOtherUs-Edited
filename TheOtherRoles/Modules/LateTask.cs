@@ -54,7 +54,8 @@ internal class ModManagerLateUpdatePatch
 {
     public static void Prefix(ModManager __instance)
     {
-        __instance.ShowModStamp();
+        if (__instance.localCamera != null || Camera.main != null)
+            __instance.ShowModStamp();
         LateTask.Update(Time.deltaTime);
     }
 }

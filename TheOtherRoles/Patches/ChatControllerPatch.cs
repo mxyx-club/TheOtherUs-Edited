@@ -335,7 +335,7 @@ public static class ChatControllerPatch
 
             __state = flag;
 
-            if (__instance != FastDestroyableSingleton<HudManager>.Instance.Chat)
+            if (!DestroyableSingleton<HudManager>.InstanceExists || __instance != HudManager.Instance.Chat)
                 return true;
             if (sourcePlayer == Blackmailer.blackmailed && Blackmailer.Player.IsAlive() && Blackmailer.blackmailed.IsAlive())
             { __state = false; return false; }

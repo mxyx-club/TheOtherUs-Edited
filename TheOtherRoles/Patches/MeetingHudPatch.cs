@@ -1007,8 +1007,9 @@ internal class MeetingHudPatch
     {
         public static bool Prefix(TextBoxTMP __instance)
         {
-            if (__instance != HudManager.Instance?.Chat?.freeChatField?.textArea) return true;
-            return !IsLocalPlayerBlackmailed();
+            if (!IsLocalPlayerBlackmailed()) return true;
+            if (!DestroyableSingleton<HudManager>.InstanceExists) return false;
+            return __instance != HudManager.Instance.Chat?.freeChatField?.textArea;
         }
     }
 
