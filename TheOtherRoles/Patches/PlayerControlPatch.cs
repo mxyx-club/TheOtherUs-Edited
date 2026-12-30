@@ -586,10 +586,10 @@ public static class MurderPlayerPatch
         var deadPlayer = new Alchemyst.DeadPlayer(target, DateTime.UtcNow, deathReason, __instance, target.transform.position);
         Alchemyst.futureDeadBodies.Add(new Tuple<Alchemyst.DeadPlayer, Vector3>(deadPlayer, target.transform.position));
 
-        // LastImpostor cooldown
+        // LastImpostor cooldown (deduction & mini multiplier applied in SetKillTimer)
         if (LastImpostor.lastImpostor != null && __instance == LastImpostor.lastImpostor && PlayerControl.LocalPlayer == __instance)
         {
-            LastImpostor.lastImpostor.SetKillTimer(Mathf.Max(0f, ModOption.KillCooldown - LastImpostor.deduce));
+            LastImpostor.lastImpostor.SetKillTimer(ModOption.KillCooldown);
         }
 
         if (Dreamcatcher.Player != null && Dreamcatcher.Player.PlayerId == target.PlayerId && Dreamcatcher.Dreamed.IsAlive() && __instance == PlayerControl.LocalPlayer)
@@ -626,13 +626,10 @@ public static class MurderPlayerPatch
             }
         }
 
-        // Mini Set Impostor Mini kill timer (Due to mini being a modifier, all "SetKillTimers" must have happened before this!)
-        if (Mini.mini != null && __instance == Mini.mini && __instance == PlayerControl.LocalPlayer)
+        // Gunsmith cooldown uses its own kill cooldown base
+        if (Gunsmith.Player != null && __instance == Gunsmith.Player && PlayerControl.LocalPlayer == __instance)
         {
-            var multiplier = 1f;
-            if (Mini.mini != null && PlayerControl.LocalPlayer == Mini.mini)
-                multiplier = Mini.isGrownUp ? 0.66f : 2f;
-            Mini.mini.SetKillTimer(__instance.killTimer * multiplier);
+            __instance.SetKillTimer(Gunsmith.KillCooldown);
         }
 
         // Cleaner Button Sync
@@ -727,24 +724,9 @@ internal class PlayerControlSetCoolDownPatch
     {
         if (GameOptionsManager.Instance.currentGameOptions.GameMode == GameModes.HideNSeek) return true;
 
-        var cooldown = ModOption.KillCooldown;
-        var multiplier = 1f;
-        var addition = 0f;
-
-        if (Mini.mini != null && PlayerControl.LocalPlayer == Mini.mini)
-            multiplier = Mini.isGrownUp ? 0.66f : 2f;
-        if (BountyHunter.bountyHunter != null && PlayerControl.LocalPlayer == BountyHunter.bountyHunter)
-            addition = BountyHunter.punishmentTime;
-        if (Gambler.gambler != null && PlayerControl.LocalPlayer == Gambler.gambler)
-            addition = Gambler.maxCooldown - ModOption.KillCooldown;
-        if (Gunsmith.Player != null && PlayerControl.LocalPlayer == Gunsmith.Player)
-            cooldown = Gunsmith.KillCooldown;
-
-        if (LastImpostor.lastImpostor != null && PlayerControl.LocalPlayer == LastImpostor.lastImpostor)
-            addition -= LastImpostor.deduce;
-
-        __instance.killTimer = Mathf.Clamp(time, 0f, (cooldown * multiplier) + addition);
-        FastDestroyableSingleton<HudManager>.Instance.KillButton.SetCoolDown(__instance.killTimer, (cooldown * multiplier) + addition);
+        __instance.killTimer = GetModifiedKillCooldown(time);
+        float maxTimer = Mathf.Max(GetModifiedKillCooldown(ModOption.KillCooldown), __instance.killTimer, 1f);
+        FastDestroyableSingleton<HudManager>.Instance.KillButton.SetCoolDown(__instance.killTimer, maxTimer);
         return false;
     }
 }

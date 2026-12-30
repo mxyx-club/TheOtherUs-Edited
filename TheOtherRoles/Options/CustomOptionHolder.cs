@@ -844,6 +844,7 @@ public class CustomOptionHolder
     public static RolePickOptionItem exclusiveAssignment4;
     public static RolePickOptionItem exclusiveAssignment5;
     public static RolePickOptionItem exclusiveAssignment6;
+    public static RolePickOptionItem exclusiveAssignment7;
 
 
     public static void Load()
@@ -981,10 +982,12 @@ public class CustomOptionHolder
             defaultRoles: new List<RoleId> { RoleId.Gunsmith, RoleId.Berserker, RoleId.BountyHunter, RoleId.WolfLord });
         exclusiveAssignment2 = CreateRolePick(6094, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "2"),
             defaultRoles: new List<RoleId> { RoleId.Ninja, RoleId.Phantom });
-        exclusiveAssignment3 = CreateRolePick(6095, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "3"));
+        exclusiveAssignment3 = CreateRolePick(6095, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "3"),
+            defaultRoles: new List<RoleId> { RoleId.Vulture, RoleId.Cleaner, RoleId.Pelican });
         exclusiveAssignment4 = CreateRolePick(6096, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "4"));
         exclusiveAssignment5 = CreateRolePick(6097, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "5"));
         exclusiveAssignment6 = CreateRolePick(6098, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "6"));
+        exclusiveAssignment7 = CreateRolePick(6099, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "7"));
 
         //Sabotage options
         SaboOptions = CreateText(Types.General, Cs(Palette.ImpostorRed, "SaboOptions"));

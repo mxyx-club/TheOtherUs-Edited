@@ -597,6 +597,17 @@ public static class RoleHelpers
         return true;
     }
 
+    public static float GetModifiedKillCooldown(float baseTime)
+    {
+        float multiplier = 1f;
+        float reduction = 0f;
+        if (Mini.mini != null && PlayerControl.LocalPlayer == Mini.mini)
+            multiplier = Mini.isGrownUp ? 0.66f : 2f;
+        if (LastImpostor.lastImpostor != null && PlayerControl.LocalPlayer == LastImpostor.lastImpostor)
+            reduction = LastImpostor.deduce;
+        return Mathf.Max(0f, (baseTime - reduction) * multiplier);
+    }
+
     public static bool CheckMurderPlayer(PlayerControl killer, PlayerControl target)
     {
         if (killer == null || target == null) return false;
@@ -734,11 +745,6 @@ public static class RoleHelpers
         if (Jester.canDragDeadBody)
         {
             blockedRolePairings.Add([RoleId.Jester, RoleId.Undertaker]);
-        }
-
-        if (Vampire.canRecruit)
-        {
-            blockedRolePairings.Add([RoleId.Vampire, RoleId.Mimic]);
         }
 
         foreach (var pick in CustomOption.Options.OfType<RolePickOptionItem>())

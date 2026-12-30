@@ -94,8 +94,6 @@ public class CustomButton
         HudManager hudManager,
         ActionButton textTemplate,
         KeyCode? hotkey,
-        bool HasEffect,
-        float EffectDuration,
         Func<bool> onEffectCouldUs,
         Action onEffectClick,
         Action OnEffectEnd,
@@ -111,8 +109,7 @@ public class CustomButton
         this.CouldUse = CouldUse;
         this.PositionOffset = PositionOffset;
         this.OnMeetingEnds = OnMeetingEnds;
-        this.HasEffect = HasEffect;
-        this.EffectDuration = EffectDuration;
+        this.HasEffect = OnEffectEnd != null || onEffectClick != null || onEffectCouldUs != null;
         this.OnEffectEnd = OnEffectEnd;
         this.Sprite = Sprite;
         this.mirror = mirror;
@@ -169,7 +166,7 @@ public class CustomButton
         string buttonText = "",
         Vector3? PositionOffset = null,
         bool useGrid = true)
-        : this(OnClick, HasButton, CouldUse, OnMeetingEnds, Sprite, hudManager, textTemplate, hotkey, false, 0f,
+        : this(OnClick, HasButton, CouldUse, OnMeetingEnds, Sprite, hudManager, textTemplate, hotkey,
             null, null, null, mirror, buttonText, PositionOffset, useGrid)
     { }
 
@@ -181,14 +178,12 @@ public class CustomButton
         HudManager hudManager,
         ActionButton textTemplate,
         KeyCode? hotkey,
-        bool HasEffect,
-        float EffectDuration,
         Action OnEffectEnds,
         bool mirror = false,
         string buttonText = "",
         Vector3? PositionOffset = null,
         bool useGrid = true)
-        : this(OnClick, HasButton, CouldUse, OnMeetingEnds, Sprite, hudManager, textTemplate, hotkey, HasEffect, EffectDuration,
+        : this(OnClick, HasButton, CouldUse, OnMeetingEnds, Sprite, hudManager, textTemplate, hotkey,
             () => true, null, OnEffectEnds, mirror, buttonText, PositionOffset, useGrid)
     { }
 
@@ -230,16 +225,6 @@ public class CustomButton
             if (isHandcuffed) return;
 
             OnClick();
-
-            if (handcuffLatent) return;
-
-            if (HasEffect && !IsEffectActive)
-            {
-                EffectTimer = EffectDuration;
-                Timer = EffectDuration;
-                actionButton.cooldownTimerText.color = new Color32(0, 204, 0, 255);
-                IsEffectActive = true;
-            }
         }
         else if (!IsEffectActive && Timer >= 0)
         {
@@ -249,6 +234,16 @@ public class CustomButton
         {
             OnEffectClick?.Invoke();
         }
+    }
+
+    public void TriggerEffect(float duration)
+    {
+        HasEffect = true;
+        EffectDuration = duration;
+        EffectTimer = duration;
+        Timer = duration;
+        IsEffectActive = true;
+        actionButton.cooldownTimerText.color = new Color32(0, 204, 0, 255);
     }
 
     private static readonly Action<CustomButton> HackLockedAction = _ => { };
@@ -346,7 +341,7 @@ public class CustomButton
     {
         foreach (var t in Buttons.Where(x => x.IsKillButton))
         {
-            var newTimer = time == -1f ? t.MaxTimer : time;
+            var newTimer = time == -1f ? t.MaxTimer : GetModifiedKillCooldown(time);
             if (!t.IsEffectActive)
             {
                 t.Timer = newTimer;
@@ -597,8 +592,10 @@ public class CustomButton
             couldUse ??= button.CouldUse;
             var replacementHandcuffedButton = new CustomButton(() => { }, () => { return true; }, couldUse, () => { },
                 button.IsHandcuffRevealed ? LockedSprite : HandcuffedSprite, button.hudManager, button.textTemplate, null,
-                true, Sheriff.handcuffDuration, null, null, null, button.mirror);
+                null, null, null, button.mirror);
 
+            replacementHandcuffedButton.HasEffect = true;
+            replacementHandcuffedButton.EffectDuration = Sheriff.handcuffDuration;
             replacementHandcuffedButton.Timer = Sheriff.handcuffDuration;
             replacementHandcuffedButton.EffectTimer = 0f;
             replacementHandcuffedButton.actionButton.cooldownTimerText.color = new Color32(0, 204, 0, 255);

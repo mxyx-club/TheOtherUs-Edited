@@ -46,15 +46,16 @@ public class Aftermath
         {
             var pos = PlayerControl.LocalPlayer.transform.position;
 
-            terroristButton.HasEffect = !Terrorist.selfExplosion;
-
             var writer = StartRPC(CustomRPC.PlaceBomb);
             writer.Write(PlayerControl.LocalPlayer.PlayerId);
             writer.Write(pos);
             writer.EndRPC();
             placeBomb(PlayerControl.LocalPlayer, pos);
 
-            terroristButton.Timer = terroristButton.MaxTimer;
+            if (Terrorist.selfExplosion)
+                terroristButton.Timer = terroristButton.MaxTimer;
+            else
+                terroristButton.TriggerEffect(Terrorist.destructionTime + Terrorist.bombActiveAfter);
         }
         else if (Glitch.Player == killer)
         {
@@ -64,8 +65,7 @@ public class Aftermath
             writer.EndRPC();
             GlitchMimic(player.PlayerId, true);
             Glitch.sampledTarget = null;
-            glitchMimicButton.IsEffectActive = true;
-            glitchMimicButton.EffectDuration = Glitch.duration;
+            glitchMimicButton.TriggerEffect(Glitch.duration);
             SoundEffectsManager.Play("morphlingMorph");
         }
         else if (Butcher.butcher == killer)
@@ -118,7 +118,6 @@ public class Aftermath
                 SoundEffectsManager.Play("tricksterPlaceBox");
                 yoyoButton.Sprite = Yoyo.blinkButtonSprite;
                 yoyoButton.Timer = 10f;
-                yoyoButton.HasEffect = false;
                 yoyoButton.buttonText = "BlinkText".Translate();
             }
             else
@@ -136,9 +135,7 @@ public class Aftermath
                 writer.Write(pos);
                 writer.EndRPC();
                 yoyoBlink(true, pos);
-                yoyoButton.EffectDuration = Yoyo.blinkDuration;
-                yoyoButton.Timer = 10f;
-                yoyoButton.HasEffect = true;
+                yoyoButton.TriggerEffect(Yoyo.blinkDuration);
                 yoyoButton.buttonText = "ReturningText".Translate();
                 SoundEffectsManager.Play("morphlingMorph");
             }
