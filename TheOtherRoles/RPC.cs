@@ -223,14 +223,16 @@ public static class RPCProcedure
     {
         try
         {
+            if (AmongUsClient.Instance?.AmHost == true) return;
             for (var i = 0; i < numberOfOptions; i++)
             {
                 var optionId = reader.ReadPackedUInt32();
                 var option = CustomOption.Options.FirstOrDefault(o => o.Id == (int)optionId);
-                if (option == null)
-                    throw new InvalidDataException($"未知选项 ID {optionId}");
+                if (option is null or TextOptionItem) return;
                 CustomOption.ReadOptionValuePayload(reader, option);
             }
+            CustomOption.RefreshAllDisplay();
+            GameOptionsMenuUpdatePatch.update = true;
         }
         catch (Exception e)
         {

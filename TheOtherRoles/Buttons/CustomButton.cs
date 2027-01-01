@@ -341,7 +341,7 @@ public class CustomButton
     {
         foreach (var t in Buttons.Where(x => x.IsKillButton))
         {
-            var newTimer = time == -1f ? t.MaxTimer : GetModifiedKillCooldown(time);
+            var newTimer = time == -1f ? t.MaxTimer : time;
             if (!t.IsEffectActive)
             {
                 t.Timer = newTimer;
@@ -349,7 +349,7 @@ public class CustomButton
             }
         }
 
-        var killtime = time == -1f ? ModOption.KillCooldown : time;
+        var killtime = time == -1f ? GetModifiedKillCooldown(ModOption.KillCooldown) : time;
         PlayerControl.LocalPlayer.SetKillTimer(killtime);
         Message($"SetKillTimer {killtime}", "CustomButton");
         _ = new LateTask(() =>

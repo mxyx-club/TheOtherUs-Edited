@@ -4422,7 +4422,7 @@ internal static class HudManagerStartPatch
         gunsmithAddBullets = new CustomButton(
             () =>
             {
-                PlayerControl.LocalPlayer.SetKillTimer(Gunsmith.KillCooldown);
+                PlayerControl.LocalPlayer.SetKillTimer(GetModifiedKillCooldown(Gunsmith.KillCooldown));
                 var remaining = Gunsmith.remainingChange + 1;
                 var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.SyncGunsmithChange);
                 writer.Write(remaining);
@@ -4449,7 +4449,7 @@ internal static class HudManagerStartPatch
         gunsmithGetBullets = new CustomButton(
             () =>
             {
-                PlayerControl.LocalPlayer.SetKillTimer(Gunsmith.setKillCooldown);
+                PlayerControl.LocalPlayer.SetKillTimer(GetModifiedKillCooldown(Gunsmith.setKillCooldown));
                 var remaining = Gunsmith.remainingChange - 1;
                 var writer = StartRPC(PlayerControl.LocalPlayer, CustomRPC.SyncGunsmithChange);
                 writer.Write(remaining);

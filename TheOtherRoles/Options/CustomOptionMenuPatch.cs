@@ -523,7 +523,7 @@ public class RpcSyncSettingsPatch
     }
 }
 
-[HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoSpawnPlayer))]
+    [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoSpawnPlayer))]
 public class AmongUsClientOnPlayerJoinedPatch
 {
     public static void Postfix()

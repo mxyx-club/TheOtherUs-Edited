@@ -439,7 +439,7 @@ internal class ExileControllerWrapUpPatch
         // Mini set adapted cooldown
         if (Mini.mini != null && PlayerControl.LocalPlayer == Mini.mini && Mini.mini.Data.Role.IsImpostor)
         {
-            Mini.mini.SetKillTimer(GameOptionsManager.Instance.currentNormalGameOptions.KillCooldown);
+            Mini.mini.SetKillTimer(GetModifiedKillCooldown(GameOptionsManager.Instance.currentNormalGameOptions.KillCooldown));
         }
 
         // Seer spawn souls

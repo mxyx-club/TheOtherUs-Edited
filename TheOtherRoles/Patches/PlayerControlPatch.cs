@@ -433,7 +433,7 @@ public static class MurderPlayerPatch
                     SoundManager.Instance.PlaySound(__instance.KillSfx, false, 0.8f, null);
                 if (!KillAnimationCoPerformKillPatch.hideNextAnimation)
                     __instance.NetTransform.RpcSnapTo(target.transform.position);
-                __instance.SetKillTimer(ModOption.KillCooldown);
+                __instance.SetKillTimer(GetModifiedKillCooldown(ModOption.KillCooldown));
             }
             else if (PlayerControl.LocalPlayer == target)
             {
@@ -586,10 +586,36 @@ public static class MurderPlayerPatch
         var deadPlayer = new Alchemyst.DeadPlayer(target, DateTime.UtcNow, deathReason, __instance, target.transform.position);
         Alchemyst.futureDeadBodies.Add(new Tuple<Alchemyst.DeadPlayer, Vector3>(deadPlayer, target.transform.position));
 
-        // LastImpostor cooldown (deduction & mini multiplier applied in SetKillTimer)
-        if (LastImpostor.lastImpostor != null && __instance == LastImpostor.lastImpostor && PlayerControl.LocalPlayer == __instance)
+        if (__instance == PlayerControl.LocalPlayer)
         {
-            LastImpostor.lastImpostor.SetKillTimer(ModOption.KillCooldown);
+            float? baseCooldown = null;
+            if (Gunsmith.Player != null && __instance == Gunsmith.Player)
+            {
+                baseCooldown = Gunsmith.KillCooldown;
+            }
+            else if (BountyHunter.bountyHunter != null && __instance == BountyHunter.bountyHunter)
+            {
+                if (target == BountyHunter.bounty)
+                {
+                    baseCooldown = BountyHunter.bountyKillCooldown;
+                    BountyHunter.bountyUpdateTimer = 0f; // Force bounty update
+                }
+                else
+                {
+                    baseCooldown = ModOption.KillCooldown + BountyHunter.punishmentTime;
+                }
+            }
+            else if (Gambler.gambler != null && __instance == Gambler.gambler)
+            {
+                baseCooldown = Gambler.GetSuc() ? Gambler.minCooldown : Gambler.maxCooldown;
+            }
+
+            if (baseCooldown.HasValue)
+                __instance.SetKillTimer(GetModifiedKillCooldown(baseCooldown.Value));
+            else if (LastImpostor.lastImpostor != null && __instance == LastImpostor.lastImpostor)
+                __instance.SetKillTimer(GetModifiedKillCooldown(ModOption.KillCooldown));
+            else if (Mini.mini != null && __instance == Mini.mini)
+                __instance.SetKillTimer(GetModifiedKillCooldown(ModOption.KillCooldown));
         }
 
         if (Dreamcatcher.Player != null && Dreamcatcher.Player.PlayerId == target.PlayerId && Dreamcatcher.Dreamed.IsAlive() && __instance == PlayerControl.LocalPlayer)
@@ -605,32 +631,7 @@ public static class MurderPlayerPatch
             RPCProcedure.ThrallPromotes(Vampire.Thrall.PlayerId);
         }
 
-        // Set Gambler cooldown
-        if (Gambler.gambler != null && __instance == Gambler.gambler && PlayerControl.LocalPlayer == __instance)
-        {
-            var cooldown = Gambler.GetSuc() ? Gambler.minCooldown : Gambler.maxCooldown;
-            Gambler.gambler.SetKillTimer(cooldown);
-        }
 
-        // Set bountyHunter cooldown
-        if (BountyHunter.bountyHunter != null && PlayerControl.LocalPlayer == BountyHunter.bountyHunter && __instance == BountyHunter.bountyHunter)
-        {
-            if (target == BountyHunter.bounty)
-            {
-                BountyHunter.bountyHunter.SetKillTimer(BountyHunter.bountyKillCooldown);
-                BountyHunter.bountyUpdateTimer = 0f; // Force bounty update
-            }
-            else
-            {
-                BountyHunter.bountyHunter.SetKillTimer(ModOption.KillCooldown + BountyHunter.punishmentTime);
-            }
-        }
-
-        // Gunsmith cooldown uses its own kill cooldown base
-        if (Gunsmith.Player != null && __instance == Gunsmith.Player && PlayerControl.LocalPlayer == __instance)
-        {
-            __instance.SetKillTimer(Gunsmith.KillCooldown);
-        }
 
         // Cleaner Button Sync
         if (Cleaner.cleaner != null && PlayerControl.LocalPlayer == Cleaner.cleaner &&
@@ -724,9 +725,12 @@ internal class PlayerControlSetCoolDownPatch
     {
         if (GameOptionsManager.Instance.currentGameOptions.GameMode == GameModes.HideNSeek) return true;
 
-        __instance.killTimer = GetModifiedKillCooldown(time);
-        float maxTimer = Mathf.Max(GetModifiedKillCooldown(ModOption.KillCooldown), __instance.killTimer, 1f);
-        FastDestroyableSingleton<HudManager>.Instance.KillButton.SetCoolDown(__instance.killTimer, maxTimer);
+        float baseCool = ModOption.KillCooldown;
+        if (Gunsmith.Player != null && PlayerControl.LocalPlayer == Gunsmith.Player) baseCool = Gunsmith.KillCooldown;
+        float maxTimer = Mathf.Max(baseCool + BountyHunter.punishmentTime, baseCool) * 2f;
+        __instance.killTimer = Mathf.Clamp(time, 0f, maxTimer);
+        float displayMax = Mathf.Max(GetModifiedKillCooldown(baseCool), __instance.killTimer, 1f);
+        FastDestroyableSingleton<HudManager>.Instance.KillButton.SetCoolDown(__instance.killTimer, displayMax);
         return false;
     }
 }
