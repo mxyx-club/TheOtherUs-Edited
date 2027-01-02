@@ -1080,7 +1080,7 @@ internal class HudManagerUpdatePatch
 
         foreach (var player in PlayerControl.AllPlayerControls)
         {
-            if (player.IsDead() || player.PlayerId == PlayerControl.LocalPlayer.PlayerId || !player.Collider.enabled)
+            if (player == null || player.IsDead() || player.PlayerId == PlayerControl.LocalPlayer.PlayerId || !player.Collider.enabled)
                 continue;
 
             float distance = Vector2.Distance(refPosition, player.GetTruePosition());
@@ -1094,18 +1094,15 @@ internal class HudManagerUpdatePatch
         if (closestPlayer != null)
         {
             if (Radar.localArrow == null)
-            {
                 Radar.localArrow = new Arrow(Radar.color);
+
+            if (Radar.localArrow.arrow != null)
                 Radar.localArrow.arrow.SetActive(true);
-            }
             Radar.localArrow.Update(closestPlayer.GetTruePosition());
         }
-        else
+        else if ((Radar.localArrow?.arrow) != null && Radar.localArrow.arrow.activeSelf)
         {
-            if (Radar.localArrow != null && Radar.localArrow.arrow != null)
-            {
-                Radar.localArrow.arrow.SetActive(false);
-            }
+            Radar.localArrow.arrow.SetActive(false);
         }
     }
 
