@@ -847,27 +847,52 @@ public class CustomOptionHolder
     public static RolePickOptionItem exclusiveAssignment7;
 
 
+    // Vanilla room settings merged into General
+    public static CustomOption vanillaHeader;
+    public static CustomOption globalOptionsHeader;
+    public static CustomOption mapOption;
+    public static CustomOption maxPlayers;
+    public static CustomOption numImpostors;
+    public static CustomOption killCooldown;
+    public static CustomOption killDistance;
+    public static CustomOption playerSpeed;
+    public static CustomOption crewLight;
+    public static CustomOption impostorLight;
+    public static CustomOption discussionTime;
+    public static CustomOption votingTime;
+    public static CustomOption emergencyCount;
+    public static CustomOption emergencyCooldown;
+    public static CustomOption anonymousVotes;
+    public static CustomOption commonTasks;
+    public static CustomOption shortTasks;
+    public static CustomOption longTasks;
+    public static CustomOption visualTasks;
+
     public static void Load()
     {
 
         //-------------------------- Role options 0 - 99 -------------------------- //
         presetSelection = Create(0, Types.General, Cs(new Color32(204, 204, 0, 255), "presetSelection"), presets, null, true);
         anyPlayerCanStopStart = Create(3, Types.General, Cs(new Color32(204, 204, 0, 255), "anyPlayerCanStopStart"), false);
+        VanillaOptionIntegration.InitKillDistances();
 
-        isDraftMode = Create(900, Types.General, Cs(Color.yellow, "isDraftMode"), false, null, true,
-            onChange: (x) => neutralRolesCountMax.IsHeader = isDraftMode.GetBool());
-        draftModeAmountOfChoices = Create(901, Types.General, Cs(Color.yellow, "draftModeAmountOfChoices"), 3, 2, 6, 1, isDraftMode, false);
-        draftModeTimeToChoose = Create(902, Types.General, Cs(Color.yellow, "draftModeTimeToChoose"), 5, 3, 20, 1, isDraftMode);
-        draftModeShowRoles = Create(903, Types.General, Cs(Color.yellow, "draftModeShowRoles"), false, isDraftMode, false);
-        draftModeHideImpRoles = Create(904, Types.General, Cs(Color.yellow, "draftModeHideImpRoles"), false, draftModeShowRoles, false);
-        draftModeHideNeutralRoles = Create(905, Types.General, Cs(Color.yellow, "draftModeHideNeutralRoles"), false, draftModeShowRoles, false);
-        draftModeHideCrewmateRoles = Create(906, Types.General, Cs(Color.yellow, "draftModeHideCrewmateRoles"), false, draftModeShowRoles, false);
+        vanillaHeader = CreateText(Types.General, Cs(new Color32(255, 210, 80, 255), "VanillaSettingsHeader"));
+        mapOption = Create(120, Types.General, Cs(new Color32(255, 210, 80, 255), "customMap"),
+            VanillaOptionIntegration.BuildMapChoices(), defaultIndex: 0, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "");
+        maxPlayers = Create(121, Types.General, Cs(new Color32(255, 210, 80, 255), "maxPlayers"), 15, 2, 24, 1, onChange: (x) => VanillaOptionIntegration.ApplyMaxPlayers(), format: "");
+        playerSpeed = Create(122, Types.General, Cs(new Color32(255, 210, 80, 255), "playerSpeed"), 1f, 0.25f, 3f, 0.25f, null, true, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitTimes");
+        ghostSpeed = Create(112, Types.General, Cs(new Color32(255, 210, 80, 255), "ghostSpeed"), 1f, 0.75f, 5f, 0.125f, null, false, format: "unitTimes");
+        killCooldown = Create(123, Types.General, Cs(new Color32(255, 210, 80, 255), "killCooldown"), 25f, 0f, 120f, 0.5f, null, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitSeconds");
+        killDistance = Create(124, Types.General, Cs(new Color32(255, 210, 80, 255), "killDistance"), 1f, 0.5f, 3f, 0.1f, null, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitMeters");
+        crewLight = Create(125, Types.General, Cs(new Color32(255, 210, 80, 255), "crewLightMod"), 1f, 0.25f, 5f, 0.25f, null, true, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitTimes");
+        impostorLight = Create(126, Types.General, Cs(new Color32(255, 210, 80, 255), "impostorLightMod"), 1.5f, 0.25f, 5f, 0.25f, null, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitTimes");
 
-        neutralRolesCountMin = Create(8, Types.General, Cs(new Color32(204, 204, 0, 255), "neutralRolesCountMin"), 2, 0, 15, 1, null, true,
+        numImpostors = Create(14, Types.General, Cs(Palette.ImpostorRed, "numImpostors"), 2, 0, 15, 1, null, true, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "");
+        neutralRolesCountMin = Create(8, Types.General, Cs(new Color32(204, 204, 0, 255), "neutralRolesCountMin"), 2, 0, 15, 1,
             isHidden: () => isDraftMode.GetBool(),
             onChange: (x) => x.SyncMinMax(false, neutralRolesCountMax));
         neutralRolesCountMax = Create(9, Types.General, Cs(new Color32(204, 204, 0, 255), "neutralRolesCountMax"), 2, 0, 15, 1,
-            isHeader: isDraftMode.GetBool(),
+            isHeader: false,
             onChange: (x) =>
             {
                 x.SyncMinMax(true, neutralRolesCountMin);
@@ -922,60 +947,45 @@ public class CustomOptionHolder
             onChange: (x) => x.SyncMinMax(false, modifiersCountMax));
         modifiersCountMax = Create(13, Types.General, Cs(new Color32(204, 204, 0, 255), "modifiersCountMax"), 15, 0, 30, 1,
             onChange: (x) => x.SyncMinMax(true, modifiersCountMin));
+        isDraftMode = Create(900, Types.General, Cs(Color.yellow, "isDraftMode"), false, null, true,
+            onChange: (x) => neutralRolesCountMax.IsHeader = isDraftMode.GetBool());
+        draftModeAmountOfChoices = Create(901, Types.General, Cs(Color.yellow, "draftModeAmountOfChoices"), 3, 2, 6, 1, isDraftMode, false);
+        draftModeTimeToChoose = Create(902, Types.General, Cs(Color.yellow, "draftModeTimeToChoose"), 5, 3, 20, 1, isDraftMode);
+        draftModeShowRoles = Create(903, Types.General, Cs(Color.yellow, "draftModeShowRoles"), false, isDraftMode, false);
+        draftModeHideImpRoles = Create(904, Types.General, Cs(Color.yellow, "draftModeHideImpRoles"), false, draftModeShowRoles, false);
+        draftModeHideNeutralRoles = Create(905, Types.General, Cs(Color.yellow, "draftModeHideNeutralRoles"), false, draftModeShowRoles, false);
+        draftModeHideCrewmateRoles = Create(906, Types.General, Cs(Color.yellow, "draftModeHideCrewmateRoles"), false, draftModeShowRoles, false);
+        neutralRolesCountMax.IsHeader = isDraftMode.GetBool();
 
         //-------------------------- Other options 100 - 999 -------------------------- //
 
         //Global options
+        globalOptionsHeader = CreateText(Types.General, Cs(new Color32(180, 220, 255, 255), "globalOptionsHeader"));
         resteButtonCooldown = Create(100, Types.General, "resteButtonCooldown", 20f, 2.5f, 30f, 2.5f, null, true);
-        shieldFirstKill = Create(101, Types.General, "shieldFirstKill", false);
-        hidePlayerNames = Create(102, Types.General, "hidePlayerNames", false);
+        randomGameStartPosition = Create(110, Types.General, "randomGameStartPosition", false);
+        randomGameStartToVents = Create(111, Types.General, "randomGameStartToVents", true, randomGameStartPosition);
+
+        shieldFirstKill = Create(101, Types.General, "shieldFirstKill", false, null, true);
+        blockGameEnd = Create(107, Types.General, Cs(Color.yellow, "blockGameEnd"), true);
+        impostorSeeRoles = Create(106, Types.General, Cs(Palette.ImpostorRed, "impostorSeeRoles"), false);
+        AllowGuessModifier = Create(115, Types.General, Cs(new Color32(204, 204, 0, 255), "AllowGuessModifier"), false);
+        canKillPlayerInVent = Create(113, Types.General, "canKillPlayerInVent",
+            ["optionOff", "canKillPlayerInVent.1", "canKillPlayerInVent.2", "canKillPlayerInVent.3"], 1);
+
+        hidePlayerNames = Create(102, Types.General, "hidePlayerNames", false, null, true);
         hideOutOfSightNametags = Create(103, Types.General, "hideOutOfSightNametags", true);
         hideVentAnimOnShadows = Create(104, Types.General, "hideVentAnimOnShadows", false);
         showButtonTarget = Create(105, Types.General, "showButtonTarget", true);
-        impostorSeeRoles = Create(106, Types.General, Cs(Palette.ImpostorRed, "impostorSeeRoles"), false);
-        blockGameEnd = Create(107, Types.General, Cs(Color.yellow, "blockGameEnd"), true);
         randomLigherPlayer = Create(108, Types.General, "randomLigherPlayer", true);
-        //showVentsOnMap = Create(115, Types.General, "ShowVentsOnMap", ["optionOff", "ShowVentsOnMeetingMap", "optionOn"]);
-        randomGameStartPosition = Create(110, Types.General, "randomGameStartPosition", false);
-        randomGameStartToVents = Create(111, Types.General, "randomGameStartToVents", true, randomGameStartPosition);
-        AllowGuessModifier = Create(115, Types.General, Cs(new Color32(204, 204, 0, 255), "AllowGuessModifier"), false);
-        ghostSpeed = Create(112, Types.General, "ghostSpeed", 1f, 0.75f, 5f, 0.125f);
-        canKillPlayerInVent = Create(113, Types.General, "canKillPlayerInVent",
-            ["optionOff", "canKillPlayerInVent.1", "canKillPlayerInVent.2", "canKillPlayerInVent.3"], 1);
 
         impostorChatChannel = Create(701, Types.General, Cs(Palette.ImpostorRed, "ImpostorChatChannel"),
             ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null, true);
         jackalChatChannel = Create(702, Types.General, Cs(Jackal.color, "jackalChatChannel"),
-            ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null);
-        pavlovsChatChannel = Create(703, Types.General, Cs(Pavlovsdogs.color, "pavlovsChatChannel"),
-            ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null);
+            ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null, false);
+        pavlovsChatChannel = Create(703, Types.General, Cs(Palette.ImpostorRed, "pavlovsChatChannel"),
+            ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null, false);
         infectedChatChannel = Create(704, Types.General, Cs(Infected.color, "infectedChatChannel"),
-            ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null);
-
-        //Meeting options
-        MeetingOptions = CreateText(Types.General, Cs(new Color32(255, 85, 234, byte.MaxValue), "MeetingOptions"));
-        disableMeeting = Create(201, Types.General, "disableMeeting", false, MeetingOptions);
-        maxNumberOfMeetings = Create(202, Types.General, "maxNumberOfMeetings", 10, 0, 15, 1, MeetingOptions);
-        blockSkippingInGeneralMeetings = Create(203, Types.General, "blockSkippingInGeneralMeetings", ["optionOff", "optionOn", "skipAsSelfVote", "skipAsAbstain", "skipOrAbstainAsSelfVote"], MeetingOptions);
-        blockSkippingInEmergencyMeetings = Create(204, Types.General, "blockSkippingInEmergencyMeetings", ["optionOff", "optionOn", "skipAsSelfVote", "skipAsAbstain", "skipOrAbstainAsSelfVote"], MeetingOptions);
-        guessReVote = Create(205, Types.General, "guessReVote", false, MeetingOptions);
-        guessExtendmeetingTime = Create(206, Types.General, "guessExtendmeetingTime", 15f, 0f, 60f, 5f, guessReVote);
-        playerDieReducedTime = Create(210, Types.General, "playerDieReducedTime", 0f, 0f, 30f, 2.5f, MeetingOptions);
-        minMeetingTime = Create(211, Types.General, "minMeetingTime", 60f, 30f, 180f, 5f, playerDieReducedTime);
-        exiledController = Create(207, Types.General, "exileController", false, MeetingOptions);
-        exiledRevealRole = Create(208, Types.General, "exiledRevealRole", ["optionOff", "Role", "Team"], 1, exiledController);
-        exiledShowTeamNum = Create(209, Types.General, "exiledShowTeamNum", false, exiledController);
-        exiledShowTeamSelect = Create(212, Types.General, "exiledShowTeamSelect", ["ShowTeamSelect0", "ShowTeamSelect1", "ShowTeamSelect2"], exiledShowTeamNum);
-
-        //Task options
-        TaskOptions = CreateText(Types.General, Cs(Palette.CrewmateBlue, "TaskOptions"));
-        WireTaskIsRandomOption = Create(301, Types.General, "WireTaskIsRandomOption", false, TaskOptions);
-        WireTaskNumOption = Create(302, Types.General, "WireTaskNumOption", 3f, 1f, 8f, 1f, WireTaskIsRandomOption);
-        transparentTasks = Create(303, Types.General, "transparentTasks", false, TaskOptions);
-        disableMedbayWalk = Create(304, Types.General, "disableMedbayWalk", false, TaskOptions);
-        allowParallelMedBayScans = Create(305, Types.General, "allowParallelMedBayScans", false, TaskOptions);
-        finishTasksBeforeHauntingOrZoomingOut = Create(306, Types.General, "finishTasksBeforeHauntingOrZoomingOut", false, TaskOptions);
-        disableTaskGameEnd = Create(307, Types.General, "disableTaskGameEnd", false, TaskOptions);
+            ["optionOff", "chatChannelOpt.1", "chatChannelOpt.2", "optionOn"], null, false);
 
         //Exclusive role groups
         exclusiveAssignment1 = CreateRolePick(6093, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "1"), null, true,
@@ -988,6 +998,46 @@ public class CustomOptionHolder
         exclusiveAssignment5 = CreateRolePick(6097, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "5"));
         exclusiveAssignment6 = CreateRolePick(6098, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "6"));
         exclusiveAssignment7 = CreateRolePick(6099, Types.General, Cs(new Color32(204, 204, 0, 255), "exclusiveAssignment".Translate() + "7"));
+
+        //Meeting options
+        MeetingOptions = CreateText(Types.General, Cs(new Color32(255, 85, 234, byte.MaxValue), "MeetingOptions"));
+        disableMeeting = Create(201, Types.General, "disableMeeting", false, MeetingOptions);
+        maxNumberOfMeetings = Create(202, Types.General, "maxNumberOfMeetings", 10, 0, 15, 1, MeetingOptions);
+        emergencyCount = Create(215, Types.General, Cs(new Color32(255, 210, 80, 255), "numEmergencyMeetings"), 1, 0, 10, 1, MeetingOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "");
+        emergencyCooldown = Create(216, Types.General, Cs(new Color32(255, 210, 80, 255), "emergencyCooldown"), 15f, 0f, 120f, 1f, MeetingOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitSeconds");
+
+        discussionTime = Create(213, Types.General, Cs(new Color32(255, 210, 80, 255), "discussionTime"), 15f, 0f, 300f, 5f, MeetingOptions, true, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitSeconds");
+        votingTime = Create(214, Types.General, Cs(new Color32(255, 210, 80, 255), "votingTime"), 180f, 10f, 300f, 5f, MeetingOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "unitSeconds");
+        anonymousVotes = Create(217, Types.General, Cs(new Color32(255, 210, 80, 255), "anonymousVotes"), true, MeetingOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll());
+
+        blockSkippingInGeneralMeetings = Create(203, Types.General, "blockSkippingInGeneralMeetings", ["optionOff", "optionOn", "skipAsSelfVote", "skipAsAbstain", "skipOrAbstainAsSelfVote"], MeetingOptions, true);
+        blockSkippingInEmergencyMeetings = Create(204, Types.General, "blockSkippingInEmergencyMeetings", ["optionOff", "optionOn", "skipAsSelfVote", "skipAsAbstain", "skipOrAbstainAsSelfVote"], MeetingOptions);
+        guessReVote = Create(205, Types.General, "guessReVote", false, MeetingOptions);
+        guessExtendmeetingTime = Create(206, Types.General, "guessExtendmeetingTime", 15f, 0f, 60f, 5f, guessReVote);
+
+        playerDieReducedTime = Create(210, Types.General, "playerDieReducedTime", 0f, 0f, 30f, 2.5f, MeetingOptions);
+        minMeetingTime = Create(211, Types.General, "minMeetingTime", 60f, 30f, 180f, 5f, playerDieReducedTime);
+
+        exiledController = Create(207, Types.General, "exileController", false, MeetingOptions, true);
+        exiledRevealRole = Create(208, Types.General, "exiledRevealRole", ["optionOff", "Role", "Team"], 1, exiledController);
+        exiledShowTeamNum = Create(209, Types.General, "exiledShowTeamNum", false, exiledController);
+        exiledShowTeamSelect = Create(212, Types.General, "exiledShowTeamSelect", ["ShowTeamSelect0", "ShowTeamSelect1", "ShowTeamSelect2"], exiledShowTeamNum);
+
+        //Task options
+        TaskOptions = CreateText(Types.General, Cs(Palette.CrewmateBlue, "TaskOptions"));
+        commonTasks = Create(308, Types.General, Cs(new Color32(255, 210, 80, 255), "numCommonTasks"), 2, 0, 10, 1, TaskOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "");
+        shortTasks = Create(309, Types.General, Cs(new Color32(255, 210, 80, 255), "numShortTasks"), 2, 0, 23, 1, TaskOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "");
+        longTasks = Create(310, Types.General, Cs(new Color32(255, 210, 80, 255), "numLongTasks"), 2, 0, 15, 1, TaskOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll(), format: "");
+        visualTasks = Create(311, Types.General, Cs(new Color32(255, 210, 80, 255), "visualTasks"), false, TaskOptions, false, onChange: (x) => VanillaOptionIntegration.ApplyAll());
+
+        disableTaskGameEnd = Create(307, Types.General, "disableTaskGameEnd", false, TaskOptions, true);
+        allowParallelMedBayScans = Create(305, Types.General, "allowParallelMedBayScans", false, TaskOptions);
+        disableMedbayWalk = Create(304, Types.General, "disableMedbayWalk", false, TaskOptions);
+
+        WireTaskIsRandomOption = Create(301, Types.General, "WireTaskIsRandomOption", false, TaskOptions, true);
+        WireTaskNumOption = Create(302, Types.General, "WireTaskNumOption", 3f, 1f, 8f, 1f, WireTaskIsRandomOption);
+        transparentTasks = Create(303, Types.General, "transparentTasks", false, TaskOptions);
+        finishTasksBeforeHauntingOrZoomingOut = Create(306, Types.General, "finishTasksBeforeHauntingOrZoomingOut", false, TaskOptions);
 
         //Sabotage options
         SaboOptions = CreateText(Types.General, Cs(Palette.ImpostorRed, "SaboOptions"));

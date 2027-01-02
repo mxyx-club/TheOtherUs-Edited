@@ -105,12 +105,13 @@ internal class GameOptionsMenuStartPatch
 
         var gameTab = GameObject.Find("GameTab");
         var roleTab = GameObject.Find("RoleTab");
-        gameTab.transform.position += Vector3.left * 3f;
-        GameObject prevTab = gameTab;
+        // 旧版先将 gameTab 左移 3 格，第一个模组标签位于 gameTab - 3 + 0.85；现隐藏原版 gameTab，从旧版第 1 个模组标签位置直接起排
+        Vector3 firstModTabPos = gameTab.transform.position + Vector3.left * (3f - 0.85f);
+        GameObject prevTab = null;
 
-        List<GameObject> tabs = new() { gameTab };
-        List<GameObject> menus = new() { gameSettingMenu.RegularGameSettings };
-        List<SpriteRenderer> highlights = new() { gameSettingMenu.GameSettingsHightlight };
+        List<GameObject> tabs = new();
+        List<GameObject> menus = new();
+        List<SpriteRenderer> highlights = new();
 
         foreach (var type in EnumHelper.GetAllValues<CustomOptionType>())
         {
@@ -302,7 +303,8 @@ internal class GameOptionsMenuStartPatch
             menus.Add(menuObj);
 
             var newTab = UObject.Instantiate(roleTab, gameTab.transform.parent);
-            newTab.transform.position = prevTab.transform.position + (Vector3.right * 0.85f);
+            newTab.transform.position = prevTab == null ? firstModTabPos : prevTab.transform.position + (Vector3.right * 0.85f);
+            newTab.SetActive(true);
             newTab.name = type + "TabIcon";
 
             var highlight = newTab.transform.FindChild("Hat Button").FindChild("Tab Background").GetComponent<SpriteRenderer>();
@@ -314,10 +316,7 @@ internal class GameOptionsMenuStartPatch
             prevTab = newTab;
         }
 
-        var settingsHighlightMap = new Dictionary<GameObject, SpriteRenderer>
-        {
-            [gameSettingMenu.RegularGameSettings] = gameSettingMenu.GameSettingsHightlight,
-        };
+        var settingsHighlightMap = new Dictionary<GameObject, SpriteRenderer>();
 
         for (var i = 0; i < menus.Count; i++)
         {
@@ -338,6 +337,16 @@ internal class GameOptionsMenuStartPatch
         }
 
         roleTab.active = false;
+        gameTab.active = false;
+        gameSettingMenu.RegularGameSettings.SetActive(false);
+        gameSettingMenu.RolesSettings.gameObject.SetActive(false);
+
+        // 默认打开模组 General 页
+        if (menus.Count > 0)
+        {
+            setListener(settingsHighlightMap, 0);
+            GameOptionsMenuUpdatePatch.update = true;
+        }
     }
 
     private static void setListener(Dictionary<GameObject, SpriteRenderer> settingsHighlightMap, int index)
@@ -500,6 +509,7 @@ public static class CustomOptionsLoadInitialOnMenuOpenPatch
         if (GameManager.Instance != null && AmongUsClient.Instance.GameState == InnerNetClient.GameStates.Started) return;
         loadedThisRoom = true;
         LoadInitialOptions();
+        VanillaOptionIntegration.SyncMaxPlayersFromRoom();
     }
 }
 
@@ -523,7 +533,7 @@ public class RpcSyncSettingsPatch
     }
 }
 
-    [HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoSpawnPlayer))]
+[HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.CoSpawnPlayer))]
 public class AmongUsClientOnPlayerJoinedPatch
 {
     public static void Postfix()
@@ -694,7 +704,7 @@ internal class GameOptionsMenuUpdatePatch
 [HarmonyPatch]
 internal class GameOptionsDataPatch
 {
-    public static int maxPage = 8;
+    public static int maxPage = 7;
 
     private static string buildRoleOptions()
     {
@@ -832,45 +842,40 @@ internal class GameOptionsDataPatch
         return sb.ToString();
     }
 
-    public static string buildAllOptions(string vanillaSettings = "", bool hideExtras = false)
+    public static string buildAllOptions(bool hideExtras = false)
     {
-        if (vanillaSettings == "")
-            vanillaSettings = GameOptionsManager.Instance.CurrentGameOptions.ToHudString(PlayerControl.AllPlayerControls.Count);
         var counter = Main.optionsPage;
-        var hudString = counter != 0 && !hideExtras
+        maxPage = 7;
+        string hudString = !hideExtras
             ? Cs(DateTime.Now.Second % 2 == 0 ? Color.white : Color.red, "useScrollWheel".Translate())
             : "";
 
-        maxPage = 8;
         switch (counter)
         {
             case 0:
-                hudString += (!hideExtras ? "" : "page1".Translate()) + vanillaSettings;
+                hudString += "page1".Translate() + buildOptionsOfType(CustomOptionType.General, false);
                 break;
             case 1:
-                hudString += "page2".Translate() + buildOptionsOfType(CustomOptionType.General, false);
+                hudString += "page2".Translate() + buildRoleOptions();
                 break;
             case 2:
-                hudString += "page3".Translate() + buildRoleOptions();
+                hudString += "page3".Translate() + buildOptionsOfType(CustomOptionType.Impostor, false);
                 break;
             case 3:
-                hudString += "page4".Translate() + buildOptionsOfType(CustomOptionType.Impostor, false);
+                hudString += "page4".Translate() + buildOptionsOfType(CustomOptionType.Neutral, false);
                 break;
             case 4:
-                hudString += "page5".Translate() + buildOptionsOfType(CustomOptionType.Neutral, false);
+                hudString += "page5".Translate() + buildOptionsOfType(CustomOptionType.Crewmate, false);
                 break;
             case 5:
-                hudString += "page6".Translate() + buildOptionsOfType(CustomOptionType.Crewmate, false);
+                hudString += "page6".Translate() + buildOptionsOfType(CustomOptionType.Modifier, false);
                 break;
             case 6:
-                hudString += "page7".Translate() + buildOptionsOfType(CustomOptionType.Modifier, false);
-                break;
-            case 7:
-                hudString += "page8".Translate() + buildOptionsOfType(CustomOptionType.GhostRole, false);
+                hudString += "page7".Translate() + buildOptionsOfType(CustomOptionType.GhostRole, false);
                 break;
         }
 
-        if (!hideExtras || counter != 0) hudString += string.Format("pressTabForMore".Translate(), counter + 1, maxPage);
+        hudString += string.Format("pressTabForMore".Translate(), counter + 1, maxPage);
         return hudString;
     }
 
@@ -879,7 +884,7 @@ internal class GameOptionsDataPatch
     {
         if (GameOptionsManager.Instance.currentGameOptions.GameMode == GameModes.HideNSeek)
             return; // Allow Vanilla Hide N Seek
-        __result = buildAllOptions(__result);
+        __result = buildAllOptions();
     }
 }
 
@@ -911,68 +916,15 @@ public class AddToKillDistanceSetting
                                                           || __instance.PlayerSpeedMod > 3f;
     }
 
-    [HarmonyPatch(typeof(StringOption), nameof(StringOption.OnEnable))]
-    [HarmonyPrefix]
-    public static void Prefix(StringOption __instance)
-    {
-        //prevents indexoutofrange exception breaking the setting if long happens to be selected
-        //when host opens the laptop
-        if (__instance.Title == StringNames.GameKillDistance && __instance.Value == 3)
-        {
-            __instance.Value = 1;
-            GameOptionsManager.Instance.currentNormalGameOptions.KillDistance = 1;
-            GameManager.Instance.LogicOptions.SyncOptions();
-        }
-    }
-
-    [HarmonyPatch(typeof(StringOption), nameof(StringOption.OnEnable))]
-    [HarmonyPostfix]
-    public static void Postfix(StringOption __instance)
-    {
-        if (__instance.Title == StringNames.GameKillDistance && __instance.Values.Count == 3)
-            __instance.Values = new Il2CppStructArray<StringNames>(
-                [
-                    (StringNames)49999, StringNames.SettingShort, StringNames.SettingMedium, StringNames.SettingLong
-                ]);
-    }
-
     [HarmonyPatch(typeof(IGameOptionsExtensions), nameof(IGameOptionsExtensions.AppendItem),
         typeof(Il2CppSystem.Text.StringBuilder), typeof(StringNames), typeof(string))]
     [HarmonyPrefix]
     public static void Prefix(ref StringNames stringName, ref string value)
     {
-        if (stringName == StringNames.GameKillDistance)
-        {
-            int index;
-            if (GameOptionsManager.Instance.currentGameMode == GameModes.Normal)
-                index = GameOptionsManager.Instance.currentNormalGameOptions.KillDistance;
-            else
-            {
-                index = GameOptionsManager.Instance.currentHideNSeekGameOptions.KillDistance;
-            }
-            value = GameOptionsData.KillDistanceStrings[index];
-        }
+        if (stringName == StringNames.GameKillDistance && CustomOptionHolder.killDistance != null)
+            value = CustomOptionHolder.killDistance.GetFloat().ToString("0.##");
     }
 
-    [HarmonyPatch(typeof(TranslationController), nameof(TranslationController.GetString), typeof(StringNames),
-        typeof(Il2CppReferenceArray<Il2CppSystem.Object>))]
-    [HarmonyPriority(Priority.Last)]
-    public static bool Prefix(ref string __result, ref StringNames id)
-    {
-        if ((int)id == 49999)
-        {
-            __result = "KillDistancesVeryShort".Translate();
-            return false;
-        }
-
-        return true;
-    }
-
-    public static void addKillDistance()
-    {
-        GameOptionsData.KillDistances = new Il2CppStructArray<float>([0.6f, 1f, 1.8f, 2.5f]);
-        GameOptionsData.KillDistanceStrings = new Il2CppStringArray(["Very Short", "Short", "Medium", "Long"]);
-    }
 }
 
 [HarmonyPatch(typeof(KeyboardJoystick), nameof(KeyboardJoystick.Update))]
@@ -981,7 +933,7 @@ public static class GameOptionsNextPagePatch
     public static void Postfix(KeyboardJoystick __instance)
     {
         var page = Main.optionsPage;
-        if (Input.GetKeyDown(KeyCode.Tab)) Main.optionsPage = (Main.optionsPage + 1) % 8;
+        if (Input.GetKeyDown(KeyCode.Tab)) Main.optionsPage = (Main.optionsPage + 1) % 7;
         if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) Main.optionsPage = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) Main.optionsPage = 1;
         if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) Main.optionsPage = 2;
@@ -989,7 +941,6 @@ public static class GameOptionsNextPagePatch
         if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5)) Main.optionsPage = 4;
         if (Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6)) Main.optionsPage = 5;
         if (Input.GetKeyDown(KeyCode.Alpha7) || Input.GetKeyDown(KeyCode.Keypad7)) Main.optionsPage = 6;
-        if (Input.GetKeyDown(KeyCode.Alpha8) || Input.GetKeyDown(KeyCode.Keypad8)) Main.optionsPage = 7;
         if (Input.GetKeyDown(ModInputManager.showOptionPageInput.keyCode)) HudManagerUpdate.ToggleSettings(HudManager.Instance);
         if (Main.optionsPage >= GameOptionsDataPatch.maxPage) Main.optionsPage = 0;
 

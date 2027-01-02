@@ -217,20 +217,16 @@ public static class MapData
 
     public static List<Vector3> FindVentSpawnPositions(bool cached = false)
     {
-        bool isLI = LevelImposterCompatibility.IsLevelImposter;
-        if (!isLI && VentCached?.Count > 1 && !cached) return VentCached;
+        if (VentCached?.Count > 1 && !cached) return VentCached;
+        LevelImposterCompatibility.RefreshAllVentsIfNeeded();
         var pos = new List<Vector3>();
-        IEnumerable<Vent> vents = isLI
-            ? LevelImposterCompatibility.GetLiveVents()
-            : ShipStatus.Instance != null ? ShipStatus.Instance.AllVents.Where(v => v != null && v.gameObject != null) : Enumerable.Empty<Vent>();
-
-        foreach (var vent in vents.OrderBy(x => x.Id))
+        foreach (var vent in ShipStatus.Instance.AllVents.OrderBy(x => x.Id))
         {
             var position = vent.transform.position;
             pos.Add(new Vector3(position.x, position.y + 0.3f, position.z));
         }
 
-        if (!isLI && !cached) VentCached = pos;
+        if (!cached) VentCached = pos;
         return pos;
     }
 

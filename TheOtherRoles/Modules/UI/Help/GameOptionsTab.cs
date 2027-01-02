@@ -64,33 +64,8 @@ public class GameOptionsTab : HelpTab
         designer.CustomUse(0.1f);
     }
 
-    private static string MapNameOf(int mapId) => mapId switch
-    {
-        0 => "The Skeld",
-        1 => "MIRA HQ",
-        2 => "Polus",
-        3 => "The Skeld (Dleks)",
-        4 => "The Airship",
-        5 => "The Fungle",
-        _ => mapId.ToString()
-    };
-
     private static IEnumerable<Row> CollectRows()
     {
-        var vanilla = GameOptionsManager.Instance?.currentNormalGameOptions;
-        if (vanilla != null && (filterType == null || filterType == CustomOptionType.General))
-        {
-            var tc = DestroyableSingleton<TranslationController>.Instance;
-
-            yield return new Row("— " + "help.options.vanilla".Translate() + " —", 0, true);
-            yield return new Row($"{tc.GetString(StringNames.GameMapName)}: {MapNameOf(vanilla.MapId)}", 1, false);
-            yield return new Row($"{tc.GetString(StringNames.GameNumImpostors)}: {vanilla.NumImpostors}", 1, false);
-            yield return new Row($"{tc.GetString(StringNames.GameKillCooldown)}: {vanilla.KillCooldown:0.##}s", 1, false);
-            yield return new Row($"{tc.GetString(StringNames.GamePlayerSpeed)}: {vanilla.PlayerSpeedMod:0.##}x", 1, false);
-            yield return new Row($"{tc.GetString(StringNames.GameDiscussTime)}: {vanilla.DiscussionTime}s", 1, false);
-            yield return new Row($"{tc.GetString(StringNames.GameVotingTime)}: {vanilla.VotingTime}s", 1, false);
-        }
-
         var options = CustomOption.Options
             .Where(o => filterType == null || o.Type == filterType)
             .Where(o => o.IsEnbaled())
@@ -101,7 +76,14 @@ public class GameOptionsTab : HelpTab
             yield return new Row("— " + TypeLabelOf(typeGroup.Key) + " —", 0, true);
 
             foreach (var option in typeGroup)
+            {
+                if (option.IsText)
+                {
+                    yield return new Row(option.GetName(), 0, true);
+                    continue;
+                }
                 yield return new Row($"{option.GetName()}: {option.GetString()}", DepthOf(option), option.IsHeader);
+            }
         }
     }
 

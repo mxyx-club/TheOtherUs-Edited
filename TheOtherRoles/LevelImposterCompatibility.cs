@@ -33,7 +33,7 @@ public static class LevelImposterCompatibility
             var mapLoaderType = Assembly.GetType("LevelImposter.Shop.MapLoader");
             var mapSyncType = Assembly.GetType("LevelImposter.Shop.MapSync");
             var mapFileApiType = Assembly.GetType("LevelImposter.Shop.MapFileAPI");
-            var liMapType = Assembly.GetType("LevelImposter.Core.Models.LIMap") ??
+            var liMapType = Assembly.GetType("LevelImposter.Core.LIMap") ??
                             Assembly.GetTypes().FirstOrDefault(t => t.Name == "LIMap");
 
             loadMapByIdMethod = mapLoaderType?.GetMethod("LoadMap", [typeof(string), typeof(bool), typeof(Action)]);
@@ -42,6 +42,7 @@ public static class LevelImposterCompatibility
             mapFileGetMetadataMethod = mapFileApiType?.GetMethod("GetMetadata", [typeof(string)]);
             currentMapProperty = mapLoaderType?.GetProperty("CurrentMap");
             liMapIdProperty = liMapType?.GetProperty("id");
+            Message($"[LI Compatibility] Initialized. ListIDs method found: {mapFileListIdsMethod != null}");
         }
         catch (Exception e)
         {
@@ -81,8 +82,8 @@ public static class LevelImposterCompatibility
         if (!Loaded || loadMapByIdMethod == null) return false;
         try
         {
-            Action callback = sync ? (Action)(() => syncMapIdMethod?.Invoke(null, null)) : null;
-            loadMapByIdMethod.Invoke(null, [mapID, false, callback]);
+            loadMapByIdMethod.Invoke(null, new object[] { mapID, false, null });
+            if (sync) syncMapIdMethod?.Invoke(null, null);
             ClearShipVentCache();
             return true;
         }
@@ -104,33 +105,29 @@ public static class LevelImposterCompatibility
         catch { return null; }
     }
 
-    public static List<Vent> GetLiveVents()
+    public static void RefreshAllVentsIfNeeded()
     {
-        var vents = UObject.FindObjectsOfType<Vent>()
+        if (!IsLevelImposter) return;
+        var ship = MapUtilities.CachedShipStatus != null ? MapUtilities.CachedShipStatus : ShipStatus.Instance;
+        if (ship == null) return;
+
+        var current = ship.AllVents;
+        bool stale = current == null || current.Length == 0 || current.Any(v => v == null || v.gameObject == null);
+        if (stale) ship.AllVents = GetLiveVents().ToArray();
+    }
+
+    private static List<Vent> GetLiveVents()
+    {
+        return UObject.FindObjectsOfType<Vent>()
             .Where(v => v != null && v.gameObject != null && v.gameObject.activeInHierarchy)
             .OrderBy(v => v.Id)
             .ToList();
-
-        var ship = MapUtilities.CachedShipStatus ?? ShipStatus.Instance;
-        if (ship != null)
-        {
-            var current = ship.AllVents;
-            if (current == null || current.Length != vents.Count || current.Where(v => v != null).Count() != vents.Count)
-            {
-                ship.AllVents = vents.ToArray();
-            }
-        }
-        return vents;
     }
 
     private static void ClearShipVentCache()
     {
-        try
-        {
-            MapData.Clear();
-            var ship = MapUtilities.CachedShipStatus ?? ShipStatus.Instance;
-            if (ship != null) ship.AllVents = GetLiveVents().ToArray();
-        }
-        catch { }
+        MapData.Clear();
+        RefreshAllVentsIfNeeded();
     }
+
 }

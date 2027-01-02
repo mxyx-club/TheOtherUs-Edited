@@ -125,37 +125,32 @@
         "13": "名字"
     },
     "page1": {
-        "0": "Page 1: Vanilla Settings \n\n",
-        "11": "Page 1: バニラの設定 ￤バニラの設定",
-        "13": "第一页：游戏设置 \n\n"
+        "0": "Page 1: General Settings \n",
+        "13": "第1页：通用设置 \n"
     },
     "page2": {
-        "0": "Page 2: The Other Us Settings \n",
-        "13": "第2页: 超多职业模组设置 \n"
+        "0": "Page 2: Role and Modifier Rates \n",
+        "13": "第2页: 职业和附加能力设置 \n"
     },
     "page3": {
-        "0": "Page 3: Role and Modifier Rates \n",
-        "13": "第3页: 职业和附加能力设置 \n"
+        "0": "Page 3: Impostor Roles Settings \n",
+        "13": "第3页: 伪装者职业设置 \n"
     },
     "page4": {
-        "0": "Page 4: Impostor Roles Settings \n",
-        "13": "第4页: 伪装者职业设置 \n"
+        "0": "Page 4: Neutral Roles Settings \n",
+        "13": "第4页: 中立职业设置 \n"
     },
     "page5": {
-        "0": "Page 5: Neutral Roles Settings \n",
-        "13": "第5页: 中立职业设置 \n"
+        "0": "Page 5: Crewmate Roles Settings \n",
+        "13": "第5页: 船员职业设置 \n"
     },
     "page6": {
-        "0": "Page 6: Crewmate Roles Settings \n",
-        "13": "第6页: 船员职业设置 \n"
+        "0": "Page 6: Modifiers Settings \n",
+        "13": "第6页: 附加能力设置 \n"
     },
     "page7": {
-        "0": "Page 7: Modifiers Settings \n",
-        "13": "第7页: 附加能力设置 \n"
-    },
-    "page8": {
-        "0": "Page 8: Ghost Role Settings \n",
-        "13": "第8页: 幽灵职业设置 \n"
+        "0": "Page 7: Ghost Role Settings \n",
+        "13": "第7页: 幽灵职业设置 \n"
     },
     "hideNSeekPage1": {
         "0": "Page 1: Hide N Seek Settings \n\n",
@@ -258,6 +253,114 @@
         "0": "{0}x",
         "13": "{0} 倍"
     },
+    "VanillaSettingsHeader": {
+        "0": "Room & Vanilla Settings",
+        "13": "基础设置"
+    },
+    "customMap": {
+        "0": "Map",
+        "13": "地图"
+    },
+    "mapTheSkeld": {
+        "0": "The Skeld",
+        "13": "The Skeld"
+    },
+    "mapSkeld": {
+        "0": "The Skeld",
+        "13": "The Skeld"
+    },
+    "mapMira": {
+        "0": "MIRA HQ",
+        "13": "MIRA HQ"
+    },
+    "mapPolus": {
+        "0": "Polus",
+        "13": "Polus"
+    },
+    "mapDleks": {
+        "0": "dlekS",
+        "13": "dlekS"
+    },
+    "mapAirship": {
+        "0": "Airship",
+        "13": "Airship"
+    },
+    "mapFungle": {
+        "0": "The Fungle",
+        "13": "The Fungle"
+    },
+    "maxPlayers": {
+        "0": "Max Players",
+        "13": "最多玩家数"
+    },
+    "killDistance": {
+        "0": "Kill Distance",
+        "13": "击杀距离"
+    },
+    "killDistanceShort": {
+        "0": "Short (1.0)",
+        "13": "短 (1.0)"
+    },
+    "killDistanceMedium": {
+        "0": "Medium (1.8)",
+        "13": "中 (1.8)"
+    },
+    "killDistanceLong": {
+        "0": "Long (2.5)",
+        "13": "长 (2.5)"
+    },
+    "playerSpeed": {
+        "0": "Player Speed",
+        "13": "玩家速度"
+    },
+    "crewLightMod": {
+        "0": "Crewmate Vision",
+        "13": "船员视野"
+    },
+    "impostorLightMod": {
+        "0": "Impostor Vision",
+        "13": "伪装者视野"
+    },
+    "discussionTime": {
+        "0": "Discussion Time",
+        "13": "讨论时间"
+    },
+    "votingTime": {
+        "0": "Voting Time",
+        "13": "投票时间"
+    },
+    "numEmergencyMeetings": {
+        "0": "Emergency Meetings",
+        "13": "每人紧急会议次数"
+    },
+    "emergencyCooldown": {
+        "0": "Emergency Cooldown",
+        "13": "紧急会议冷却"
+    },
+    "anonymousVotes": {
+        "0": "Anonymous Voting",
+        "13": "匿名投票"
+    },
+    "numCommonTasks": {
+        "0": "Common Tasks",
+        "13": "共同任务数"
+    },
+    "numShortTasks": {
+        "0": "Short Tasks",
+        "13": "短任务数"
+    },
+    "numLongTasks": {
+        "0": "Long Tasks",
+        "13": "长任务数"
+    },
+    "visualTasks": {
+        "0": "Visual Tasks",
+        "13": "可视任务"
+    },
+    "numImpostors": {
+        "0": "Impostor Count",
+        "13": "伪装者阵营职业数"
+    },
     "activateRoles": {
         "0": "Enable Mod Roles and Block Vanilla Roles",
         "13": "启用模组职业并禁用原版职业"
@@ -269,14 +372,6 @@
     "enableEventMode": {
         "0": "Enable Special Mode",
         "13": "启用特殊模式"
-    },
-    "crewmateRolesCountMin": {
-        "0": "Minimum Crewmate Roles",
-        "13": "最小船员阵营职业数"
-    },
-    "crewmateRolesCountMax": {
-        "0": "Maximum Crewmate Roles",
-        "13": "最大船员阵营职业数"
     },
     "neutralRolesCountMin": {
         "0": "Minimum Neutral Roles",
@@ -293,14 +388,6 @@
     "killerNeutralRolesCountMax": {
         "0": "Maximum Killer Neutral Roles",
         "13": "- 最大独立阵营杀手数"
-    },
-    "impostorRolesCountMin": {
-        "0": "Minimum Impostor Roles",
-        "13": "最小内鬼阵营职业数"
-    },
-    "impostorRolesCountMax": {
-        "0": "Maximum Impostor Roles",
-        "13": "最大内鬼阵营职业数"
     },
     "modifiersCountMin": {
         "0": "Minimum Modifiers",
@@ -385,6 +472,10 @@
     "DevicesOption": {
         "0": "Devices Options",
         "13": "信息终端设置"
+    },
+    "globalOptionsHeader": {
+        "0": "General Options",
+        "13": "全局功能"
     },
     "resteButtonCooldown": {
         "0": "Reset CD on Game Start",
