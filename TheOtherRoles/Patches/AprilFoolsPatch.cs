@@ -8,6 +8,20 @@ internal class AprilFoolsPatch
     {
         return false;
     }
+
+    [HarmonyPatch(typeof(Constants), nameof(Constants.ShouldFlipSkeld)), HarmonyPrefix]
+    public static bool ShouldFlipSkeldPrefix(ref bool __result)
+    {
+        if (GameOptionsManager.Instance == null)
+        {
+            __result = false;
+            return false;
+        }
+
+        var normalOptions = Traverse.Create(GameOptionsManager.Instance).Field<AmongUs.GameOptions.NormalGameOptionsV07>("currentNormalGameOptions").Value;
+        __result = normalOptions != null && Traverse.Create(normalOptions).Field<byte>("<MapId>k__BackingField").Value == 3;
+        return false;
+    }
     /*
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.BodyType), MethodType.Getter), HarmonyPrefix]
 

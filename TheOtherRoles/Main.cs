@@ -9,6 +9,7 @@ namespace TheOtherRoles;
 
 [BepInAutoPlugin("com.mxyx.theotherus")]
 [BepInDependency(SubmergedCompatibility.SUBMERGED_GUID, BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency(LevelImposterCompatibility.LI_GUID, BepInDependency.DependencyFlags.SoftDependency)]
 [BepInProcess("Among Us.exe")]
 [ReactorModFlags(ModFlags.RequireOnAllClients)]
 public partial class TheOtherRolesPlugin : BasePlugin
@@ -80,7 +81,7 @@ public partial class TheOtherRolesPlugin : BasePlugin
         if (ModConfig.ToggleCursor.Value) enableCursor(true);
 
         SubmergedCompatibility.Initialize();
-        AddToKillDistanceSetting.addKillDistance();
+        LevelImposterCompatibility.Initialize();
         PluginModuleInitializerAttribute.Invoke();
         LightPatch.Initialize();
         UpdateCPUProcessorAffinity();
